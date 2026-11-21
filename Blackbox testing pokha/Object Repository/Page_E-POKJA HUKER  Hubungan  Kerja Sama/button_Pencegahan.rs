@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>button_Pencegahan</name>
+   <tag></tag>
+   <elementGuidId>8ff24f48-19fd-4c59-8127-fe16c7e14309</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 1)]</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@type = 'button' and (text() = 'Pencegahan' or . = 'Pencegahan')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>div:nth-child(3) [type=&quot;button&quot;]:nth-child(1)</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:role=button[name=&quot;Pencegahan&quot;s]</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>e9844f64-765f-447a-957c-aa3cfeccac0b</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>type</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>7e067395-3324-43c1-9091-d87e2693df37</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Pencegahan</value>
+      <webElementGuid>6a861cc2-5324-4421-8cf9-e515d8d7b20a</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-a385536150ed458357e2fd8ae9613c90</value>
+      <webElementGuid>bf21224f-6a5d-42fa-aedd-191da09ea1cc</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 1)]</value>
+      <webElementGuid>772d3658-4fac-42ae-a4c5-2853dfd9b3b0</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>btn-hover</value>
+      <webElementGuid>d93326e8-3caf-43f9-bbf5-5bc18a29a0ca</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 1)]</value>
+      <webElementGuid>274a40ce-add7-4288-99f8-78ea764d988a</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//button[@type = 'button' and (text() = 'Pencegahan' or . = 'Pencegahan')]</value>
+      <webElementGuid>94c1498a-efea-47f7-8a59-361f83533feb</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 2)]/div/*[(@type = 'button') and (position() = 1)]</value>
+      <webElementGuid>3c8273ce-c705-43fe-9b7a-3f7606f7c5ab</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

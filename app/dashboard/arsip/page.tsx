@@ -14,6 +14,7 @@ import {
   FiChevronDown, FiChevronRight, FiExternalLink, FiEye, FiCheck,
 } from 'react-icons/fi';
 import { FaBuilding, FaHandshake } from 'react-icons/fa';
+import { panggilAppsScript } from '@/lib/panggilAppsScript';
 
 const MAKS_UKURAN = 10 * 1024 * 1024; // 10 MB
 
@@ -340,9 +341,6 @@ export default function ArsipDokumenPage() {
       // ~4.5MB yang tidak bisa dinaikkan lewat kode apa pun (batasan platform),
       // jadi file besar wajib dikirim langsung ke Apps Script yang limitnya jauh
       // lebih longgar. Vercel cuma kebagian metadata kecil di langkah berikutnya.
-      const appsScriptUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_WEBAPP_URL;
-      if (!appsScriptUrl) { setError('URL Apps Script belum dikonfigurasi (NEXT_PUBLIC_APPS_SCRIPT_WEBAPP_URL).'); return; }
-
       const base64 = await new Promise<string>((res, rej) => {
         const reader = new FileReader();
         reader.onload  = () => res((reader.result as string).split(',')[1]);
@@ -350,19 +348,10 @@ export default function ArsipDokumenPage() {
         reader.readAsDataURL(fFile);
       });
 
-      const uploadRes = await fetch(appsScriptUrl, {
-        method: 'POST',
-        // Content-Type text/plain SENGAJA, bukan application/json — Apps Script Web App
-        // tidak punya handler untuk preflight OPTIONS, jadi kalau pakai application/json
-        // browser bakal kirim preflight duluan dan langsung diblokir CORS sebelum request
-        // sungguhan terkirim. Dengan text/plain, browser anggap ini "simple request" dan
-        // preflight dilewati sama sekali. Isi body tetap JSON, Apps Script tetap baca normal
-        // lewat e.postData.contents.
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'uploadArsipDokumen', namaFile: fFile.name, base64Data: base64, mimeType: fFile.type }),
-        redirect: 'follow',
-      });
-      const uploaded = await uploadRes.json();
+      // Kirim langsung ke Apps Script dengan token unggah sekali pakai
+      // (lihat lib/panggilAppsScript.ts — Content-Type text/plain tetap dipakai
+      // di sana agar peramban tidak mengirim preflight CORS).
+      const uploaded = await panggilAppsScript('uploadArsipDokumen', { namaFile: fFile.name, base64Data: base64, mimeType: fFile.type });
       if (!uploaded.success) { setError(uploaded.message || 'Gagal mengunggah berkas ke Drive.'); return; }
 
       // Metadata doang — kecil, aman lewat Vercel.
@@ -382,7 +371,7 @@ export default function ArsipDokumenPage() {
       resetForm();
       setShowForm(false);
       load();
-    } catch { setError('Terjadi kesalahan.'); }
+    } catch (err) { setError(err instanceof Error && err.message ? err.message : 'Terjadi kesalahan.'); }
     finally { setSaving(false); }
   };
 

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>a_E-Planning</name>
+   <tag></tag>
+   <elementGuidId>11a26087-42ab-460f-aa71-bde2ebe5e07e</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' sb-item ') and (@href = '/dashboard/rencana')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>.sb-item[href=&quot;\/dashboard\/rencana&quot;]</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@href = '/dashboard/rencana' and (text() = 'E-Planning' or . = 'E-Planning')]</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:role=link[name=&quot;E-Planning&quot;s]</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>a</value>
+      <webElementGuid>9f9d9cf3-f0b2-426d-be1b-0d4577e81ea0</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>href</name>
+      <type>Main</type>
+      <value>/dashboard/rencana</value>
+      <webElementGuid>4d818acd-15a8-4865-bb7b-00d2fa338728</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>sb-item</value>
+      <webElementGuid>57d803b6-721b-414f-b97e-eca5a99cf339</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>E-Planning</value>
+      <webElementGuid>ecb5d88a-45af-4532-87b2-0b913a57b597</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-81f6200f4a79625c8aba358d642150a7</value>
+      <webElementGuid>42cb96b1-92ac-464c-b226-dc4b74c43f32</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' sb-item ') and (@href = '/dashboard/rencana')]</value>
+      <webElementGuid>cad311c7-dc96-470c-b248-008baae27333</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' sb-item ') and (@href = '/dashboard/rencana')]</value>
+      <webElementGuid>da4bb773-986d-4846-a17d-fdd74195658c</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//a[@href = '/dashboard/rencana' and (text() = 'E-Planning' or . = 'E-Planning')]</value>
+      <webElementGuid>e1166340-3d0f-472e-82a4-caae6f8b6d4d</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

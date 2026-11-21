@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'E-POKJA HUKER | Hubungan & Kerja Sama',
-  description: 'Platform digital untuk mengelola MOU, MOA, dan dokumen kerja sama antar institusi',
+  description: 'Platform digital untuk mengelola MOU dan PKS dokumen kerja sama antar institusi',
 };
 
 export default function RootLayout({

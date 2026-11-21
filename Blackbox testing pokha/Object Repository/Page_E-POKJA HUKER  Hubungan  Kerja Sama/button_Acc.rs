@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>button_Acc</name>
+   <tag></tag>
+   <elementGuidId>d84cb3be-ed60-4113-ae23-2c08632d3b11</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[(name() = 'div') and (position() = 4)]/*[(name() = 'div') and (position() = 1)]/*[(name() = 'div') and (position() = 2)]//*[(name() = 'button') and (position() = 1)]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>div:nth-child(4) > div:nth-child(1) > div:nth-child(2) button:nth-child(1)</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:role=button[name=&quot;Acc&quot;i] >> nth=0</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>c2cc1159-4323-47c9-8274-42d6f5a95b16</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>btn-hover</value>
+      <webElementGuid>7e609a52-53f0-4f7c-a86f-bbb32af7ed62</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Acc</value>
+      <webElementGuid>b70b4330-6f97-4450-b3d4-d365f3769667</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-05ba2936e673e1e55cb448e34c21a819</value>
+      <webElementGuid>cd97b77b-714c-456a-9939-0803039013ad</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 4)]/*[(name() = 'div') and (position() = 1)]/*[(name() = 'div') and (position() = 2)]//*[(name() = 'button') and (position() = 1)]</value>
+      <webElementGuid>336e3768-9309-4734-bc6d-43ca7f22bd63</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 4)]/*[(name() = 'div') and (position() = 1)]/*[(name() = 'div') and (position() = 2)]//*[(name() = 'button') and (position() = 1)]</value>
+      <webElementGuid>f838b1ce-f4b6-478e-b3d1-8c2ad2f977e1</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//button[(text() = 'Acc' or . = 'Acc')]</value>
+      <webElementGuid>fb3fddcd-d42f-4473-8f1a-d0f51280bd35</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

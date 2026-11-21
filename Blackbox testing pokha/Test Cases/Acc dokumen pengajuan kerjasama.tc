@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>Acc dokumen pengajuan kerjasama</name>
+   <tag></tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>createdByName</key>
+            <value>Syekh Imam Sayyid Al Zulkarnaen</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>Syekh Imam Sayyid Al Zulkarnaen</value>
+         </entry>
+         <entry>
+            <key>createdByUuid</key>
+            <value>cffd0e77-2170-49c8-85ae-b59afdaeb6f6</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>cffd0e77-2170-49c8-85ae-b59afdaeb6f6</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
+   <comment></comment>
+   <origin>WEB_RECORDER</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>06bf64a3-4d4f-4d4e-b94e-aede7b42b8ef</testCaseGuid>
+</TestCaseEntity>

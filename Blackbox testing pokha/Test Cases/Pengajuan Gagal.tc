@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>Pengajuan Gagal</name>
+   <tag></tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>createdByName</key>
+            <value>Syekh Imam Sayyid Al Zulkarnaen</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>Syekh Imam Sayyid Al Zulkarnaen</value>
+         </entry>
+         <entry>
+            <key>createdByUuid</key>
+            <value>cffd0e77-2170-49c8-85ae-b59afdaeb6f6</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>cffd0e77-2170-49c8-85ae-b59afdaeb6f6</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
+   <comment></comment>
+   <origin>WEB_RECORDER</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>a74b5609-a2cc-41c1-b3c1-51099d66211a</testCaseGuid>
+</TestCaseEntity>

@@ -15,6 +15,25 @@ function getAuth() {
   });
 }
 
+// ── ANTI FORMULA INJECTION (Pengamanan pertama, Tabel 3.27) ──────────────
+// Masukan pengguna yang diawali karakter pemicu rumus (=, +, -, @, tab,
+// carriage return, line feed, serta varian lebar penuh ＝ ＋ － ＠) diberi
+// awalan tanda petik tunggal (') supaya Google Sheets menyimpannya sebagai
+// TEKS, bukan mengurainya sebagai rumus. Ini mengikuti rekomendasi OWASP
+// untuk CSV/formula injection ("Prepend each cell field with a single quote").
+// Mode USER_ENTERED tetap dipakai agar tanggal dan angka biasa tersimpan
+// persis seperti sebelumnya. Angka murni (mis. "-5" atau "+62812") tidak
+// diubah karena tidak bisa menjadi rumus.
+const PEMICU_RUMUS = /^[=+\-@\t\r\n＝＋－＠]/;
+const ANGKA_MURNI = /^[+-]?\d+(\.\d+)?$/;
+
+export function amankanNilaiSel(value: unknown): unknown {
+  if (typeof value !== 'string') return value;   // angka, boolean, dll. tidak diubah
+  if (!PEMICU_RUMUS.test(value)) return value;   // teks biasa tidak diubah
+  if (ANGKA_MURNI.test(value)) return value;     // angka bertanda tidak diubah
+  return `'${value}`;                            // simpan sebagai teks
+}
+
 // Konversi nomor kolom (1-based) → huruf kolom spreadsheet.
 // Mendukung lebih dari 26 kolom (A..Z, AA, AB, ...). 1->A, 26->Z, 27->AA.
 function colToLetter(col: number): string {
@@ -53,7 +72,7 @@ export async function appendRow(sheetName: string, values: unknown[]): Promise<v
       spreadsheetId: process.env.GOOGLE_SHEET_ID,
       range: `${sheetName}!A1`,
       valueInputOption: 'USER_ENTERED',
-      requestBody: { values: [values] },
+      requestBody: { values: [values.map(amankanNilaiSel)] },
     });
   } catch (error) {
     console.error(`Error appending row to ${sheetName}:`, error);
@@ -75,7 +94,7 @@ export async function updateCell(
       spreadsheetId: process.env.GOOGLE_SHEET_ID,
       range: `${sheetName}!${colLetter}${row}`,
       valueInputOption: 'USER_ENTERED',
-      requestBody: { values: [[value]] },
+      requestBody: { values: [[amankanNilaiSel(value)]] },
     });
   } catch (error) {
     console.error(`Error updating cell in ${sheetName}:`, error);
@@ -319,7 +338,7 @@ export async function replaceSheetData(sheetName: string, values: unknown[][]): 
       spreadsheetId: process.env.GOOGLE_SHEET_ID,
       range: `${sheetName}!A2`,
       valueInputOption: 'USER_ENTERED',
-      requestBody: { values },
+      requestBody: { values: values.map(row => row.map(amankanNilaiSel)) },
     });
   } catch (error) {
     console.error(`Error replacing data in ${sheetName}:`, error);

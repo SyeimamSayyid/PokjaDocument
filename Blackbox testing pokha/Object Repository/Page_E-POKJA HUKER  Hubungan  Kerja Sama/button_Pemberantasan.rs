@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>button_Pemberantasan</name>
+   <tag></tag>
+   <elementGuidId>fbf5028e-eb5e-48ce-bd2d-e6bb5d18ab5c</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[(name() = 'div') and (position() = 7)]/div/div/*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 2)]</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@type = 'button' and (text() = 'Pemberantasan' or . = 'Pemberantasan')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>div:nth-child(7) > div > div > div:nth-child(3) [type=&quot;button&quot;]:nth-child(2)</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:role=button[name=&quot;Pemberantasan&quot;s]</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>79ee0031-7156-4397-825b-ce91ddae6eb9</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>type</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>22919633-c748-4cd5-b0bb-716c1f4c2e08</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Pemberantasan</value>
+      <webElementGuid>4b459be2-e8ab-4181-8f20-843017aaab17</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-5988c5aebb9eebdda058c2edb5cd01e8</value>
+      <webElementGuid>e57fe00a-0a01-4101-9251-8d6f3fc72826</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 7)]/div/div/*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 2)]</value>
+      <webElementGuid>7b44b5cb-64bc-444f-92ec-c9c29f23ba0b</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>btn-hover</value>
+      <webElementGuid>5b5d9e3d-e80f-4585-8b85-f9bfaaeda010</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 7)]/div/div/*[(name() = 'div') and (position() = 3)]//*[(@type = 'button') and (position() = 2)]</value>
+      <webElementGuid>208e3c8f-2988-4c82-82a5-b808c3e614d4</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//button[@type = 'button' and (text() = 'Pemberantasan' or . = 'Pemberantasan')]</value>
+      <webElementGuid>82527692-fa59-4d7d-a0db-f16e081d8e1b</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[(name() = 'div') and (position() = 2)]/div/*[(@type = 'button') and (position() = 2)]</value>
+      <webElementGuid>a208cc1c-9f6e-4a3e-90e4-3396b62ee291</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

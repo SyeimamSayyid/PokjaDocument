@@ -16,6 +16,7 @@ import {
   FiX as FiClose, FiBriefcase, FiFileText, FiLoader, FiMail, FiPhone, FiUser, FiCopy,
   FiEdit3, FiSend, FiPenTool, FiEdit2, FiZap, FiUpload, FiTrash2, FiAlertCircle,
 } from 'react-icons/fi';
+import { panggilAppsScript } from '@/lib/panggilAppsScript';
 
 interface Dokumen {
   id: string; jenis: string; judul: string; namaMitra: string;
@@ -370,14 +371,8 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
     if (!confirm('Hapus scan TTD Basah ini? Tindakan tidak bisa dibatalkan.')) return;
     setDeletingScan(true); setError(''); setMsg('');
     try {
-      const appsScriptUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_WEBAPP_URL;
-      if (appsScriptUrl) {
-        await fetch(appsScriptUrl, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'hapusScanTtdBasah', fileId: dok.scanTtdId }),
-          redirect: 'follow',
-        }).catch(() => {});
-      }
+      // Hapus file fisik di Drive lewat Apps Script (dengan token unggah sekali pakai)
+      await panggilAppsScript('hapusScanTtdBasah', { fileId: dok.scanTtdId }).catch(() => {});
       const ok = await ttdRequest({ ttdAction: 'hapusScan' });
       if (ok) setScanUrl('');
     } finally { setDeletingScan(false); }
@@ -548,9 +543,6 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
     if (!scanFile) return;
     setScanUploading(true); setScanError(''); setScanInfo('Mengunggah…');
     try {
-      const appsScriptUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_WEBAPP_URL;
-      if (!appsScriptUrl) { setScanError('URL Apps Script belum dikonfigurasi.'); return; }
-
       const base64 = await new Promise<string>((res, rej) => {
         const reader = new FileReader();
         reader.onload  = () => res((reader.result as string).split(',')[1]);
@@ -558,20 +550,15 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
         reader.readAsDataURL(scanFile);
       });
 
-      const r = await fetch(appsScriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // hindari preflight CORS
-        body: JSON.stringify({ action: 'uploadScanTtdBasah', idDokumen: id, namaFile: scanFile.name, base64Data: base64, mimeType: scanFile.type }),
-        redirect: 'follow',
-      });
-      const d = await r.json();
+      // Kirim langsung ke Apps Script dengan token unggah sekali pakai
+      const d = await panggilAppsScript('uploadScanTtdBasah', { idDokumen: id, namaFile: scanFile.name, base64Data: base64, mimeType: scanFile.type });
       if (!d.success) { setScanError(d.message || 'Gagal mengunggah scan.'); return; }
       setScanUrl(d.fileUrl || '');
       setScanInfo('Scan TTD Basah berhasil diunggah dan diarsipkan.');
       setMsg('Scan TTD Basah berhasil diunggah dan diarsipkan (dokumen kerja asli tidak berubah).');
       setScanFile(null);
-    } catch {
-      setScanError('Terjadi kesalahan saat mengunggah.');
+    } catch (err) {
+      setScanError(err instanceof Error && err.message ? err.message : 'Terjadi kesalahan saat mengunggah.');
     } finally {
       setScanUploading(false);
     }
