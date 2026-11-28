@@ -429,7 +429,10 @@ function DokumenPageContent() {
                 onChange={e => setSearch(e.target.value)}
               />
             </div>
-            <div style={{ display:'flex', gap:4 }}>
+            {/* flexWrap: perbaikan uji Flexibility — di layar ponsel tombol filter
+                sebelumnya dipaksa satu baris (lebar 379 px) sehingga halaman melebar
+                menjadi 423 px; sekarang tombol turun ke baris berikutnya bila tidak muat. */}
+            <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
               {['','MOU','PKS'].map(j => (
                 <button key={j} onClick={() => setFilterJenis(j)} style={{ ...pillBtn, ...(filterJenis === j ? pillBtnActive : {}) }} className="btn-hover">
                   {j === 'MOU' && <FaFileSignature size={11} />}
