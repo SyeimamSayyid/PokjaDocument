@@ -157,6 +157,10 @@ export default function BnnUtamaDashboard() {
         @media (min-width: 901px) {
           .main-content { margin-left: 236px !important; width: calc(100% - 236px) !important; box-sizing: border-box !important; }
         }
+        /* Responsif: grafik ditumpuk 1 kolom di tablet & HP agar tidak melebar ke kanan */
+        @media (max-width: 900px) {
+          .grid-chart { grid-template-columns: 1fr !important; }
+        }
       `}</style>
 
       <Sidebar
@@ -251,7 +255,7 @@ export default function BnnUtamaDashboard() {
         </div>
 
         {/* Visualisasi: Sistem vs Arsip, Mitra terdaftar, MOU/PKS */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: 14, marginBottom: 18 }}>
+        <div className="grid-chart" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: 14, marginBottom: 18 }}>
           <div style={shell} className="rise">
             <div style={{ ...core, padding: '1.1rem 1.2rem' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: JADE_DEEP, marginBottom: 14 }}>Dokumen: Sistem vs Arsip</div>
