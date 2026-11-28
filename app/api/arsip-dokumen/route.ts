@@ -6,6 +6,29 @@ import { requireSession } from '@/lib/auth';
 
 const SHEET = 'Arsip Dokumen';
 
+// ── Pengamanan akses (perbaikan temuan uji keamanan C-01, A01 Broken Access
+// Control). Sebelumnya GET/POST/PATCH/DELETE bisa dipanggil TANPA login,
+// sehingga seluruh arsip (termasuk email & nomor WA PIC) bisa diambil siapa
+// saja. Sekarang setiap permintaan wajib punya sesi admin yang valid:
+//   - tanpa sesi            → 401 Tidak diizinkan
+//   - sesi bukan admin      → 403 Akses ditolak (misalnya mitra)
+type Sesi = Record<string, unknown>;
+async function wajibAdmin(req: NextRequest): Promise<{ sesi: Sesi } | { tolak: NextResponse }> {
+  let session: unknown = null;
+  try { session = await requireSession(req); } catch { session = null; }
+  if (!session) {
+    return { tolak: NextResponse.json({ message: 'Tidak diizinkan. Silakan login sebagai admin.' }, { status: 401 }) };
+  }
+  const s = session as Sesi;
+  const role = String(s.role || '').toLowerCase();
+  // Sesi admin memakai role 'admin' / 'superadmin' (sama dengan apps-script/token/route.ts).
+  // Kalau sesi punya role lain (mis. 'mitra'), akses arsip ditolak.
+  if (role && !['admin', 'superadmin'].includes(role)) {
+    return { tolak: NextResponse.json({ message: 'Akses ditolak.' }, { status: 403 }) };
+  }
+  return { sesi: s };
+}
+
 // Kolom Arsip Dokumen (0-based, 19 kolom)
 const C = {
   ID: 0, NAMA: 1, JENIS: 2, JUDUL: 3, TGL_BERLAKU: 4, TGL_BERAKHIR: 5,
@@ -95,6 +118,8 @@ async function resolveKontak(idMitra: string, namaInstitusi: string, pjRows: str
 
 // ── GET: daftar arsip GABUNGAN — manual (Arsip Dokumen) + sistem (Dokumen Kerja sama) ──
 export async function GET(req: NextRequest) {
+  const cek = await wajibAdmin(req);
+  if ('tolak' in cek) return cek.tolak;
   try {
     const { searchParams } = new URL(req.url);
     const jenis     = searchParams.get('jenis')?.trim();
@@ -217,6 +242,8 @@ export async function GET(req: NextRequest) {
 // Route ini cuma terima metadata + hasil upload (fileId/fileUrl/namaFile) yang
 // sudah jadi, lalu simpan barisnya ke sheet.
 export async function POST(req: NextRequest) {
+  const cek = await wajibAdmin(req);
+  if ('tolak' in cek) return cek.tolak;
   try {
     const body = await req.json();
     const {
@@ -271,6 +298,8 @@ export async function POST(req: NextRequest) {
 // Cuma berlaku utk entri MANUAL — entri sistem statusnya ikut status dokumen
 // asli di "Dokumen Kerja sama", bukan field independen yang bisa diedit di sini.
 export async function PATCH(req: NextRequest) {
+  const cek = await wajibAdmin(req);
+  if ('tolak' in cek) return cek.tolak;
   try {
     const body = await req.json();
     const { id, statusKerjaSama, editLengkap } = body;
@@ -288,9 +317,8 @@ export async function PATCH(req: NextRequest) {
     // sudah selesai/tidak sedang dikerjakan siapa pun, jadi resiko akuntabilitas
     // lebih rendah dibanding edit dokumen sistem yang masih berjalan.
     if (editLengkap) {
-      const session = await requireSession(req);
-      const s = session as Record<string, unknown> | null;
-      if (!session || String(s?.level || '') !== 'utama') {
+      const s = cek.sesi;
+      if (String(s?.level || '') !== 'utama') {
         return NextResponse.json({ message: 'Cuma Admin BNN Utama yang bisa mengedit arsip secara lengkap.' }, { status: 403 });
       }
       const { namaInstitusi, judul, tglBerlaku, tglBerakhir, komentarUtama } = editLengkap;
@@ -320,6 +348,8 @@ export async function PATCH(req: NextRequest) {
 // Hanya berlaku utk entri manual — entri sistem tidak bisa dihapus dari sini
 // karena itu representasi live dari dokumen asli, bukan data milik sheet Arsip.
 export async function DELETE(req: NextRequest) {
+  const cek = await wajibAdmin(req);
+  if ('tolak' in cek) return cek.tolak;
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id')?.trim();
