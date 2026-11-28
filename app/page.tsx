@@ -61,18 +61,18 @@ export default function HomePage() {
 
       {/* Nav */}
       <div style={{ maxWidth:1080, margin:'0 auto', padding:'1.3rem 1.25rem 0' }}>
-        <nav style={navPill} className="fld">
+        <nav style={navPill} className="fld nav-pill">
           <div style={{ display:'flex', alignItems:'center', gap:10, fontWeight:800, fontSize:14.5, color:'#0f1f3d' }}>
             <div style={{ width:34, height:34, borderRadius:11, background:`linear-gradient(150deg,${BLUE_LIGHT},${BLUE_DARK})`, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:`0 8px 18px -8px ${BLUE}70` }}>
               <FiFileText size={16} color="#fff" />
             </div>
             E-POKJA HUKER
           </div>
-          <div style={{ display:'flex', gap:4 }}>
-            <button onClick={() => setActivePage('beranda')} style={{ ...tabBtn, ...(activePage==='beranda'?tabBtnActive:{}) }} className="btn-hover"><FiHome size={13} /> Beranda</button>
-            <button onClick={() => setActivePage('panduan')} style={{ ...tabBtn, ...(activePage==='panduan'?tabBtnActive:{}) }} className="btn-hover"><FiBookOpen size={13} /> Panduan</button>
-            <button onClick={() => router.push('/beranda')} style={tabBtn} className="btn-hover"><FiActivity size={13} /> Kegiatan</button>
-            <button onClick={() => navigateTo('/cek-pengajuan')} style={tabBtn} className="btn-hover"><FiSearch size={13} /> Status</button>
+          <div style={{ display:'flex', gap:4, flexWrap:'wrap' }} className="nav-tabs">
+            <button onClick={() => setActivePage('beranda')} style={{ ...tabBtn, ...(activePage==='beranda'?tabBtnActive:{}) }} className="btn-hover nav-tab"><FiHome size={13} /> Beranda</button>
+            <button onClick={() => setActivePage('panduan')} style={{ ...tabBtn, ...(activePage==='panduan'?tabBtnActive:{}) }} className="btn-hover nav-tab"><FiBookOpen size={13} /> Panduan</button>
+            <button onClick={() => router.push('/beranda')} style={tabBtn} className="btn-hover nav-tab"><FiActivity size={13} /> Kegiatan</button>
+            <button onClick={() => navigateTo('/cek-pengajuan')} style={tabBtn} className="btn-hover nav-tab"><FiSearch size={13} /> Status</button>
           </div>
         </nav>
       </div>
@@ -343,6 +343,16 @@ function GlobalStyle() {
       .lift:hover { transform: translateY(-4px); box-shadow: 0 24px 44px -26px rgba(29,78,216,0.3) !important; }
       .lift:hover .ic-wrap { transform: scale(1.08) rotate(-3deg); }
       .ic-wrap { transition: transform 0.4s cubic-bezier(0.32,0.72,0,1); }
+      /* Perbaikan uji Flexibility (adaptability) — layar ponsel <= 480px:
+         sebelumnya 4 tombol menu dipaksa satu baris sehingga meluber keluar
+         layar 390px (menu Status terpotong & halaman bisa digeser ke samping).
+         Sekarang tombol dikecilkan, dibagi rata selebar layar, dan boleh turun
+         baris (flex-wrap) bila tetap tidak muat. */
+      @media (max-width: 480px) {
+        .nav-pill { border-radius: 22px !important; justify-content: center !important; padding: 10px !important; }
+        .nav-tabs { width: 100%; justify-content: space-between; }
+        .nav-tab { padding: 7px 7px !important; font-size: 11px !important; gap: 4px !important; }
+      }
     `}</style>
   );
 }
