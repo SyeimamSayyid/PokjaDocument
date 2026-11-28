@@ -411,10 +411,10 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
   return (
     <div style={{ minHeight:'100vh', background:'linear-gradient(180deg,#f7f9fc,#eef2f8)', fontFamily: FONT }}>
       <GlobalStyle />
-      <nav style={navStyle}>
+      <nav style={navStyle} className="nav-detail">
         <a href="/dashboard/mitra" style={backLink}><FiArrowLeft size={13} /> Dashboard Saya</a>
         <div style={{ fontWeight:700, fontSize:13.5, color:'#0f1f3d' }}>Detail Dokumen</div>
-        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+        <div style={{ display:'flex', gap:8, alignItems:'center' }} className="nav-aksi">
           <a href="/panduan/mitra.docx" download style={{ ...btnSm, textDecoration:'none', display:'flex', alignItems:'center', gap:5 }} className="btn-hover">
             <FiDownload size={13} /> Panduan
           </a>
@@ -461,7 +461,7 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
       {msg   && <div style={{ ...msgBox('#1D4ED8','#DBEAFE'), margin:'14px auto', maxWidth:1000 }} className="fld"><FiCheckCircle size={14} style={{ marginRight:6, verticalAlign:'middle' }} />{msg}</div>}
       {error && <div style={{ ...msgBox('#A32D2D','#FCEBEB'), margin:'14px auto', maxWidth:1000 }} className="fld"><FiAlertCircle size={14} style={{ marginRight:6, verticalAlign:'middle' }} />{error}</div>}
 
-      <div style={{ maxWidth:1000, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }}>
+      <div style={{ maxWidth:1000, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }} className="detail-grid-mitra">
 
         <div>
           <div style={{ ...shellStyle, marginBottom:14 }} className="fld">
@@ -921,6 +921,17 @@ function GlobalStyle() {
       .btn-hover { transition: all 0.35s cubic-bezier(0.32,0.72,0,1); }
       .btn-hover:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
       .btn-hover:active:not(:disabled) { transform: scale(0.98); }
+      /* Responsif: isi kolom tidak boleh memaksa grid melebar */
+      .detail-grid-mitra > * { min-width: 0; }
+      /* HP & tablet kecil: kolom kanan turun ke bawah kolom kiri */
+      @media (max-width: 700px) {
+        .detail-grid-mitra { grid-template-columns: minmax(0, 1fr) !important; }
+      }
+      /* HP: tombol Panduan/Saran/Notifikasi/Keluar turun ke baris kedua navigasi */
+      @media (max-width: 600px) {
+        .nav-detail { flex-wrap: wrap; padding: 0.75rem 1rem !important; }
+        .nav-aksi { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+      }
     `}</style>
   );
 }
