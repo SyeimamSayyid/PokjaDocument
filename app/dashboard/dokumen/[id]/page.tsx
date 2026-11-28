@@ -717,7 +717,7 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
       {msg   && <div style={{ ...msgBox(BLUE_DARK,'#DBEAFE'), margin:'16px auto', maxWidth:1160 }} className="fld main-content-wrap"><FiCheckCircle size={14} style={{ marginRight:6, verticalAlign:'middle' }} />{msg}</div>}
       {error && <div style={{ ...msgBox('#A32D2D','#FCEBEB'), margin:'16px auto', maxWidth:1160 }} className="fld main-content-wrap"><FiInfo size={14} style={{ marginRight:6, verticalAlign:'middle' }} />{error}</div>}
 
-      <div className="main-content-wrap" style={{ maxWidth:1160, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 380px', gap:16 }}>
+      <div className="main-content-wrap detail-grid" style={{ maxWidth:1160, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 380px', gap:16 }}>
 
         {/* Kolom kiri */}
         <div>
@@ -1417,6 +1417,14 @@ function GlobalStyle() {
       .tpl-active:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px -8px rgba(29,78,216,0.3); }
       @media (min-width: 901px) {
         .main-content-wrap { margin-left: 236px !important; width: calc(100% - 236px) !important; box-sizing: border-box !important; }
+      }
+      /* Perbaikan uji Flexibility (adaptability): kolom kanan selebar 380px
+         sebelumnya tetap berdampingan di layar ponsel sehingga halaman melebar
+         menjadi 749px pada layar 390px. Di layar <= 700px kolom kanan kini
+         turun ke bawah kolom kiri; tablet ke atas tetap dua kolom. */
+      .detail-grid > * { min-width: 0; }
+      @media (max-width: 700px) {
+        .detail-grid { grid-template-columns: minmax(0, 1fr) !important; }
       }
     `}</style>
   );
