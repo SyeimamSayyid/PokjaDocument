@@ -44,6 +44,31 @@ function barColor(persen: number): string {
   return BLUE;
 }
 
+// Ambil data sesi mitra. Sumber utama: Local Storage (diisi saat login mitra).
+// Kalau kosong (mis. terhapus), sesi dipulihkan dari server lewat cookie
+// paktasign_session, lalu data dokumennya dilengkapi dari API dokumen.
+async function ambilSesiMitra(): Promise<MitraUser | null> {
+  try {
+    const raw = localStorage.getItem('paktasign_mitra');
+    if (raw) return JSON.parse(raw) as MitraUser;
+  } catch {}
+  try {
+    const r = await fetch('/api/auth/me');
+    if (!r.ok) return null;
+    const s = await r.json();
+    if (s.role !== 'mitra' || !s.idDokumen) return null;
+    let k: Record<string, string> = {};
+    const rd = await fetch(`/api/dokumen/${s.idDokumen}`);
+    if (rd.ok) { const dj = await rd.json(); k = dj.dokumen || {}; }
+    return {
+      role: 'mitra', idDokumen: s.idDokumen, namaMitra: s.namaMitra || k.namaMitra || '',
+      jenis: k.jenis || '', judul: k.judul || '', status: k.status || '',
+      docsId: k.docsId || '', docsUrl: k.docsUrl || '', folderId: '', fotoFolderId: k.fotoFolderId || '',
+      tglBerlaku: k.tglBerlaku || '', tglBerakhir: k.tglBerakhir || '', kodeExpire: '',
+    };
+  } catch { return null; }
+}
+
 export default function DashboardMitraPage() {
   const [user, setUser]           = useState<MitraUser | null>(null);
   const [files, setFiles]         = useState<FotoItem[]>([]);
@@ -92,10 +117,12 @@ export default function DashboardMitraPage() {
   }, []);
 
   useEffect(() => {
-    const raw = localStorage.getItem('paktasign_mitra');
-    if (!raw) { window.location.href = '/login-mitra'; return; }
+    let batal = false;
+    ambilSesiMitra().then(hasil => {
+    if (batal) return;
+    if (!hasil) { window.location.href = '/login-mitra'; return; }
+    const u: MitraUser = hasil;
     try {
-      const u: MitraUser = JSON.parse(raw);
       setUser(u);
       loadFoto(u.idDokumen);
       loadNotif(u.idDokumen);
@@ -123,6 +150,8 @@ export default function DashboardMitraPage() {
       }).catch(() => {});
       setLoading(false);
     } catch { window.location.href = '/login-mitra'; }
+    });
+    return () => { batal = true; };
   }, [loadFoto, loadNotif]);
 
   const belumDibaca = notif.filter(n => !n.dibaca).length;
@@ -210,7 +239,11 @@ export default function DashboardMitraPage() {
     finally { setSavingCaption(false); }
   };
 
-  const logout = () => { localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra'; };
+  // Logout juga menghapus sesi di server (cookie), bukan hanya Local Storage
+  const logout = async () => {
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+    localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra';
+  };
 
   if (loading || !user) return <LoaderPage text="Memuat Dokumen Kerja Sama..." />;
 

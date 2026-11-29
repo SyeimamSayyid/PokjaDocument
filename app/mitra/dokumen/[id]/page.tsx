@@ -178,15 +178,29 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
   };
 
   useEffect(() => {
-    const raw = localStorage.getItem('paktasign_mitra');
-    if (!raw) { window.location.href = '/login-mitra'; return; }
-    try {
-      const u = JSON.parse(raw);
-      if (u.idDokumen !== id) { setError('Anda tidak memiliki akses ke dokumen ini.'); setLoading(false); return; }
-    } catch { window.location.href = '/login-mitra'; return; }
-    loadDok();
-    loadNotif();
-    loadTemplateMitra();
+    let batal = false;
+    (async () => {
+      // Sumber utama: data login di Local Storage. Kalau kosong (mis. terhapus),
+      // pulihkan dari sesi server (cookie) sebelum mengarahkan ke halaman login.
+      let idDokumenSesi = '';
+      try {
+        const raw = localStorage.getItem('paktasign_mitra');
+        if (raw) idDokumenSesi = JSON.parse(raw).idDokumen || '';
+      } catch {}
+      if (!idDokumenSesi) {
+        try {
+          const r = await fetch('/api/auth/me');
+          if (r.ok) { const s = await r.json(); if (s.role === 'mitra' && s.idDokumen) idDokumenSesi = s.idDokumen; }
+        } catch {}
+      }
+      if (batal) return;
+      if (!idDokumenSesi) { window.location.href = '/login-mitra'; return; }
+      if (idDokumenSesi !== id) { setError('Anda tidak memiliki akses ke dokumen ini.'); setLoading(false); return; }
+      loadDok();
+      loadNotif();
+      loadTemplateMitra();
+    })();
+    return () => { batal = true; };
   }, [id, loadDok, loadNotif, loadTemplateMitra]);
 
   const belumDibaca = notif.filter(n => !n.dibaca).length;
@@ -372,7 +386,11 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
     finally { setGenPdf(false); }
   };
 
-  const logout = () => { localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra'; };
+  // Logout juga menghapus sesi di server (cookie), bukan hanya Local Storage
+  const logout = async () => {
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+    localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra';
+  };
 
   if (loading) return <div style={{ ...centerStyle, fontFamily: FONT }}><GlobalStyle />Memuat dokumen…</div>;
   if (error && !dok) return (
