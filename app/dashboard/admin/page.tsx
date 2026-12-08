@@ -3,7 +3,19 @@
 import { useEffect, useState } from 'react';
 import LoaderPage from '@/components/LoaderPage';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
-import { DonutChart, BarChart } from '@/components/DashboardCharts';
+import dynamic from 'next/dynamic';
+
+// Grafik dimuat terpisah (code splitting) agar JavaScript-nya tidak ikut
+// membebani tampilan awal dashboard. Kotak kosong berukuran sama dipakai
+// sebagai placeholder supaya tata letak tidak bergeser.
+const DonutChart = dynamic(() => import('@/components/DashboardCharts').then(m => m.DonutChart), {
+  ssr: false,
+  loading: () => <div style={{ width: 104, height: 104, flexShrink: 0 }} />,
+});
+const BarChart = dynamic(() => import('@/components/DashboardCharts').then(m => m.BarChart), {
+  ssr: false,
+  loading: () => <div style={{ width: '100%', height: 130 }} />,
+});
 import {
   FiInbox, FiFileText, FiCheckCircle, FiClock, FiXCircle,
   FiFolder, FiAlertCircle, FiCheck, FiEye, FiKey,
@@ -92,7 +104,7 @@ function HukumCardActive({ item }: { item: HukumFeature }) {
         borderRadius: 24,
         minHeight: 148,
         background: INDIGO,
-        animation: 'hukumFadeUp 0.7s cubic-bezier(0.32,0.72,0,1) 0.05s both',
+        animation: 'hukumFadeUp 0.35s cubic-bezier(0.32,0.72,0,1) 0.05s both',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -128,7 +140,7 @@ function HukumCardSoon({ item, index, onClick }: { item: HukumFeature; index: nu
         borderRadius: 22,
         background: 'rgba(30,58,95,0.02)',
         border: '1px dashed rgba(30,58,95,0.15)',
-        animation: `hukumFadeUp 0.7s cubic-bezier(0.32,0.72,0,1) ${0.1 + index * 0.05}s both`,
+        animation: `hukumFadeUp 0.35s cubic-bezier(0.32,0.72,0,1) ${0.1 + index * 0.05}s both`,
       }}
     >
       <div style={{ width: 38, height: 38, borderRadius: 11, background: 'rgba(30,58,95,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(30,58,95,0.5)', flexShrink: 0 }}>
@@ -170,6 +182,16 @@ export default function AdminDashboard() {
   const [showTotalBreakdown, setShowTotalBreakdown] = useState(false);
 
   useEffect(() => {
+    // Unduh kode grafik lebih awal, bersamaan dengan pengambilan data.
+    import('@/components/DashboardCharts').catch(() => {});
+
+    // Data dashboard diminta BERSAMAAN dengan cek login (paralel), tidak lagi
+    // menunggu /api/auth/me selesai dulu. API dashboard tetap memeriksa sesi
+    // di sisi server, jadi keamanan tidak berubah.
+    const pData = fetch('/api/dashboard/admin')
+      .then(r => r.json())
+      .catch(() => ({ error: true }));
+
     fetch('/api/auth/me')
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then(u => {
@@ -183,10 +205,9 @@ export default function AdminDashboard() {
         // nyasar ke dashboard operasional BNNP/BNNK ini.
         if (u.level === 'utama') { window.location.href = '/dashboard/bnn-utama'; return; }
 
-        fetch('/api/dashboard/admin')
-          .then(r => r.json())
+        pData
           .then(d => {
-            if (d.error) { setError('Gagal memuat data.'); setLoading(false); return; }
+            if (!d || d.error) { setError('Gagal memuat data.'); setLoading(false); return; }
             setStats({
               ...d.stats,
               mouCount: d.stats.mouCount ?? Math.round(d.stats.totalDok * 0.6),
@@ -203,23 +224,24 @@ export default function AdminDashboard() {
             setAlertExpire(d.alertExpire || []);
             setLoading(false);
           })
-          .catch(() => { setError('Gagal memuat data.'); setLoading(false); });
-
-        // Badge notifikasi sidebar — pertanyaan chatbot menunggu & masukan
-        // saran belum dibaca. Fetch terpisah (bukan bagian /api/dashboard/admin)
-        // karena datanya dari endpoint yang berbeda.
-        fetch('/api/chatbot/pertanyaan-masuk')
-          .then(r => r.json())
-          .then(d => setChatbotMenunggu((d.data || []).filter((p: { status: string }) => p.status === 'Menunggu').length))
-          .catch(() => {});
-        fetch('/api/masukan-saran')
-          .then(r => r.json())
-          .then(d => setSaranBelumDibaca(d.ringkasan?.belumDibaca || 0))
-          .catch(() => {});
-        fetch('/api/dokumen/dokumen-basah')
-          .then(r => r.json())
-          .then(d => setDokumenBasahMenunggu((d.data || []).filter((x: { ttdStatus: string }) => x.ttdStatus === 'Menunggu Basah').length))
-          .catch(() => {});
+          .catch(() => { setError('Gagal memuat data.'); setLoading(false); })
+          .finally(() => {
+            // Badge notifikasi sidebar — pertanyaan chatbot menunggu & masukan
+            // saran belum dibaca. Diambil SETELAH data utama tampil supaya tidak
+            // berebut jaringan dengan data dashboard.
+            fetch('/api/chatbot/pertanyaan-masuk')
+              .then(r => r.json())
+              .then(d => setChatbotMenunggu((d.data || []).filter((p: { status: string }) => p.status === 'Menunggu').length))
+              .catch(() => {});
+            fetch('/api/masukan-saran')
+              .then(r => r.json())
+              .then(d => setSaranBelumDibaca(d.ringkasan?.belumDibaca || 0))
+              .catch(() => {});
+            fetch('/api/dokumen/dokumen-basah')
+              .then(r => r.json())
+              .then(d => setDokumenBasahMenunggu((d.data || []).filter((x: { ttdStatus: string }) => x.ttdStatus === 'Menunggu Basah').length))
+              .catch(() => {});
+          });
       })
       .catch(() => { window.location.href = '/login'; });
   }, []);
@@ -359,11 +381,11 @@ export default function AdminDashboard() {
       background: 'radial-gradient(1100px 520px at 85% -8%, rgba(30,58,95,0.05) 0%, rgba(30,58,95,0) 55%), linear-gradient(180deg,#FCFAF4,#F5F1E8)',
     }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        @keyframes fadeUp { from { transform: translateY(6px); } to { transform: none; } }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-        @keyframes hukumFadeUp { from { opacity: 0; transform: translateY(20px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-        .rise { animation: fadeUp 0.6s cubic-bezier(0.32,0.72,0,1) both; }
+        @keyframes hukumFadeUp { from { transform: translateY(6px); } to { transform: none; } }
+        .rise { animation: fadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both; }
+        @media (prefers-reduced-motion: reduce) { .rise, .fld { animation: none !important; } }
         .lift { transition: all 0.45s cubic-bezier(0.32,0.72,0,1); }
         .lift:hover { transform: translateY(-4px); box-shadow: 0 28px 50px -28px rgba(30,58,95,0.28) !important; }
         .lift:active { transform: translateY(-1px) scale(0.995); }
@@ -546,7 +568,7 @@ export default function AdminDashboard() {
         </div>
 
         {hukumOn ? (
-          <div style={{ marginBottom: 24, animation: 'hukumFadeUp 0.7s cubic-bezier(0.32,0.72,0,1) both' }}>
+          <div style={{ marginBottom: 24, animation: 'hukumFadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both' }}>
             <div style={{ background: '#fff', borderRadius: 32, padding: '2.6rem 2.6rem', boxShadow: '0 40px 90px -45px rgba(30,58,95,0.25)', border: '1px solid rgba(30,58,95,0.06)' }}>
 
               <div style={{

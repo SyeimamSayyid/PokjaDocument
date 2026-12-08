@@ -3,7 +3,19 @@
 import { useEffect, useState } from 'react';
 import LoaderPage from '@/components/LoaderPage';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
-import { DonutChart, BarChart } from '@/components/DashboardCharts';
+import dynamic from 'next/dynamic';
+
+// Grafik dimuat terpisah (code splitting) agar JavaScript-nya tidak ikut
+// membebani tampilan awal dashboard. Kotak kosong berukuran sama dipakai
+// sebagai placeholder supaya tata letak tidak bergeser.
+const DonutChart = dynamic(() => import('@/components/DashboardCharts').then(m => m.DonutChart), {
+  ssr: false,
+  loading: () => <div style={{ width: 110, height: 110, flexShrink: 0 }} />,
+});
+const BarChart = dynamic(() => import('@/components/DashboardCharts').then(m => m.BarChart), {
+  ssr: false,
+  loading: () => <div style={{ width: '100%', height: 130 }} />,
+});
 import EditPencilIndicator from '@/components/EditPencilIndicator';
 import {
   FiFolder, FiFileText, FiCheckCircle, FiClock, FiAlertCircle, FiCheck,
@@ -76,6 +88,15 @@ export default function BnnUtamaDashboard() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Unduh kode grafik lebih awal, bersamaan dengan pengambilan data.
+    import('@/components/DashboardCharts').catch(() => {});
+
+    // Data dashboard diminta BERSAMAAN dengan cek login (paralel). API
+    // dashboard tetap memeriksa sesi di sisi server.
+    const pData = fetch('/api/dashboard/bnn-utama')
+      .then(r => r.json())
+      .catch(() => ({ error: true }));
+
     fetch('/api/auth/me')
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then(u => {
@@ -84,7 +105,7 @@ export default function BnnUtamaDashboard() {
           return;
         }
         setNama(u.nama || 'Admin BNN Utama');
-        return fetch('/api/dashboard/bnn-utama').then(r => r.json());
+        return pData;
       })
       .then(d => {
         if (!d) return;
@@ -145,9 +166,9 @@ export default function BnnUtamaDashboard() {
   return (
     <div style={{ minHeight: '100dvh', fontFamily: FONT, background: `linear-gradient(180deg,${CLOUD},#F2F6F4)` }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-        .rise { animation: fadeUp 0.5s cubic-bezier(0.32,0.72,0,1) both; }
+        @keyframes fadeUp { from { transform: translateY(6px); } to { transform: none; } }
+        .rise { animation: fadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both; }
+        @media (prefers-reduced-motion: reduce) { .rise, .fld { animation: none !important; } }
         .lift { transition: all 0.4s cubic-bezier(0.32,0.72,0,1); }
         .lift:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -26px rgba(47,84,73,0.28) !important; }
         .btn-hover { transition: all 0.25s ease; }

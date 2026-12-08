@@ -427,7 +427,7 @@ export default function DashboardMitraPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 12 }}>
                   {files.map(f => (
                     <div key={f.fileId} style={fotoCard} className="fld">
-                      <img src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', background: '#eef2f6' }} />
+                      <img loading="lazy" decoding="async" src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', background: '#eef2f6' }} />
                       <div style={{ padding: '9px 10px' }}>
                         <div style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#0f1f3d' }}>{f.nama}</div>
                         <div style={{ fontSize: 10.5, color: f.caption ? '#334155' : '#cbd5e1', lineHeight: 1.4, marginTop: 7 }}>{f.caption || 'Tanpa deskripsi'}</div>
@@ -497,7 +497,7 @@ export default function DashboardMitraPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 12 }}>
                 {files.map((f, i) => (
                   <div key={f.fileId} style={fotoCard} className="fld" >
-                    <img src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', background: '#eef2f6' }} />
+                    <img loading="lazy" decoding="async" src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', background: '#eef2f6' }} />
                     <div style={{ padding: '9px 10px' }}>
                       <div style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#0f1f3d' }}>{f.nama}</div>
                       <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -545,9 +545,9 @@ export default function DashboardMitraPage() {
 function GlobalStyle() {
   return (
     <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-      @keyframes fadeUp { from { opacity:0; transform: translateY(14px); filter: blur(3px);} to { opacity:1; transform: translateY(0); filter: blur(0);} }
-      .fld, .rise { animation: fadeUp 0.6s cubic-bezier(0.32,0.72,0,1) both; }
+      @keyframes fadeUp { from { transform: translateY(6px); } to { transform: none; } }
+      .fld, .rise { animation: fadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both; }
+      @media (prefers-reduced-motion: reduce) { .rise, .fld { animation: none !important; } }
       .btn-hover { transition: all 0.35s cubic-bezier(0.32,0.72,0,1); }
       .btn-hover:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
       .btn-hover:active:not(:disabled) { transform: scale(0.98); }

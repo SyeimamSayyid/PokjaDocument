@@ -76,7 +76,11 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
   const [msg, setMsg]           = useState('');
-  const [showIframe, setShowIframe] = useState(true);
+  // Pratinjau Google Docs (sekitar 5 MB) tidak langsung dimuat saat halaman
+  // dibuka. Yang tampil lebih dulu gambar halaman pertama dokumen; pratinjau
+  // lengkap dimuat setelah tombol "Buka Pratinjau Lengkap" diklik.
+  const [showIframe, setShowIframe] = useState(false);
+  const [thumbGagal, setThumbGagal] = useState(false);
   const [saving, setSaving]     = useState(false);
   const [genPdf, setGenPdf]     = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(false);
@@ -551,8 +555,25 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
                 </div>
               )}
               {showIframe && dok.embedUrl ? (
-                <iframe src={dok.embedUrl} style={{ width:'100%', height:500, border:'1px solid rgba(29,78,216,0.10)', borderRadius:16 }} title={dok.judul} />
-              ) : !showIframe ? null : (
+                <iframe src={dok.embedUrl} loading="lazy" style={{ width:'100%', height:500, border:'1px solid rgba(29,78,216,0.10)', borderRadius:16 }} title={dok.judul} />
+              ) : !showIframe && dok.embedUrl ? (
+                <div style={{ ...emptyBox, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
+                  {dok.docsId && !thumbGagal ? (
+                    <img
+                      src={`https://drive.google.com/thumbnail?id=${dok.docsId}&sz=w600`}
+                      alt={`Halaman pertama ${dok.judul}`}
+                      loading="lazy" decoding="async"
+                      onError={() => setThumbGagal(true)}
+                      style={{ width:'100%', maxWidth:420, height:'auto', borderRadius:12, border:'1px solid rgba(29,78,216,0.10)', background:'#fff' }}
+                    />
+                  ) : (
+                    <div>Pratinjau dokumen belum dimuat agar halaman lebih cepat terbuka.</div>
+                  )}
+                  <button onClick={() => setShowIframe(true)} style={btnSm} className="btn-hover">
+                    <FiEye size={12} style={{ marginRight:5, verticalAlign:'middle' }} />Buka Pratinjau Lengkap
+                  </button>
+                </div>
+              ) : (
                 <div style={emptyBox}>Preview tidak tersedia.</div>
               )}
             </div>
@@ -811,7 +832,7 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
                         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
                           {g.items.map(f => (
                             <div key={f.fileId} style={fotoCard}>
-                              <img src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width:'100%', height:74, objectFit:'cover', display:'block' }} />
+                              <img loading="lazy" decoding="async" src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width:'100%', height:74, objectFit:'cover', display:'block' }} />
                               <div style={{ padding:'6px 8px' }}>
                                 <span style={{ fontSize:10.5, color: f.caption ? '#334155' : '#94a3b8', lineHeight:1.4 }}>
                                   {f.caption || 'Tanpa deskripsi'}
@@ -875,7 +896,7 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
                           {g.items.map(f => (
                             <div key={f.fileId} style={fotoCard}>
                               <div style={{ position:'relative' }}>
-                                <img src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width:'100%', height:74, objectFit:'cover', display:'block' }} />
+                                <img loading="lazy" decoding="async" src={`/api/foto/${f.fileId}`} alt={f.nama} style={{ width:'100%', height:74, objectFit:'cover', display:'block' }} />
                                 <button onClick={() => hapusFotoSendiri(f.fileId)} style={fotoDeleteBtn} title="Hapus foto"><FiTrash2 size={11} /></button>
                               </div>
                               <div style={{ padding:'6px 8px' }}>
@@ -933,9 +954,9 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
 function GlobalStyle() {
   return (
     <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-      @keyframes fadeUp { from { opacity:0; transform: translateY(14px); filter: blur(3px);} to { opacity:1; transform: translateY(0); filter: blur(0);} }
-      .fld { animation: fadeUp 0.6s cubic-bezier(0.32,0.72,0,1) both; }
+      @keyframes fadeUp { from { transform: translateY(6px); } to { transform: none; } }
+      .fld { animation: fadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both; }
+      @media (prefers-reduced-motion: reduce) { .rise, .fld { animation: none !important; } }
       .btn-hover { transition: all 0.35s cubic-bezier(0.32,0.72,0,1); }
       .btn-hover:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
       .btn-hover:active:not(:disabled) { transform: scale(0.98); }
