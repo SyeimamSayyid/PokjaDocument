@@ -47,7 +47,15 @@ type DokumenRespons = { message?: string; dokumen: Dokumen };
 // lengkap dimuat setelah tombol "Buka Pratinjau Lengkap" diklik. Jika uji
 // GTmetrix menunjukkan gambar ini menjadi elemen LCP yang lambat, ubah ke
 // false: kotak teks + tombol yang tampil.
-const PRATINJAU_GAMBAR = true;
+// Uji coba GTmetrix 8 Des 2026: gambar ini menjadi elemen LCP dan tampil
+// ~0,4 detik setelah halaman muncul, jadi dinonaktifkan.
+const PRATINJAU_GAMBAR = false;
+
+// Kotak abu-abu pengganti teks selama data dimuat (kerangka halaman).
+function Bar({ w }: { w: number | string }) {
+  return <span aria-hidden="true" style={{ display:'inline-block', width:w, maxWidth:'100%', height:'1em', borderRadius:6, background:'rgba(30,58,95,0.07)', verticalAlign:'middle' }} />;
+}
+
 
 const STATUS_LIST = [
   'Draft','Dalam Proses','Selesai','Kegiatan Berlangsung',
@@ -695,7 +703,60 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
   };
 
 
-  if (loading) return <div style={{ ...centerStyle, fontFamily: FONT }}><GlobalStyle />Memuat detail dokumen…</div>;
+  // Selama data dokumen dimuat, kerangka halaman (sidebar, navigasi, dan kartu
+  // kosong) sudah tampil, bukan layar putih bertuliskan "Memuat…". Ini membuat
+  // tampilan terbangun lebih awal (Speed Index) tanpa menampilkan data apa pun.
+  if (loading) return (
+    // key: kerangka dipasang sebagai elemen tersendiri supaya tidak "dipakai
+    // ulang" React untuk tampilan berikutnya (mencegah pergeseran tata letak).
+    <div key="kerangka" style={{ minHeight:'100vh', background:'radial-gradient(1100px 520px at 85% -8%, rgba(30,58,95,0.05) 0%, rgba(30,58,95,0) 55%), linear-gradient(180deg,#FCFAF4,#F5F1E8)', fontFamily: FONT }}>
+      <GlobalStyle />
+      <Sidebar
+        items={sidebarItems}
+        activeHref={level === 'utama' ? '/dashboard/bnn-utama' : '/dashboard/dokumen'}
+        brandLabel="E-POKJA HUKER"
+        brandSub={level === 'utama' ? 'BNN Utama' : 'Admin BNNP/BNNK'}
+        userName={namaAdmin}
+        userTag={level === 'utama' ? 'Admin BNN Utama' : 'Admin BNNP/BNNK'}
+        accent={level === 'utama' ? '#ABD1C6' : BLUE}
+        onLogout={logout}
+        extraSectionTitle="Dokumen Lain"
+        extraItems={extraItems}
+      />
+      <div className="main-content-wrap" style={{ maxWidth:1160, margin:'0 auto', padding:'1.4rem 1.25rem 0', position:'sticky', top:0, zIndex:150 }}>
+        <nav style={navStyle}>
+          <a href={backUrl} style={backLink}><FiArrowLeft size={13} /> Dashboard</a>
+          <div style={{ fontWeight:700, fontSize:13.5, flex:1, textAlign:'center', color:'#0f1f3d', letterSpacing:'-0.01em' }}>Detail Dokumen</div>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <NotifikasiAdminBell />
+          </div>
+        </nav>
+      </div>
+      <div className="main-content-wrap detail-grid" aria-busy="true" style={{ maxWidth:1160, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 380px', gap:16 }}>
+        <div>
+          <div style={{ ...shellStyle, marginBottom:12 }}>
+            <div style={coreStyle}>
+              <div style={{ fontSize:10.5, marginBottom:10 }}><Bar w={150} /></div>
+              <div style={{ fontSize:19, marginBottom:4 }}><Bar w={280} /></div>
+              <div style={{ fontSize:13.5 }}><Bar w={200} /></div>
+              <div style={{ fontSize:11.5, marginTop:8, lineHeight:1.7 }}><Bar w={320} /><br /><Bar w={240} /></div>
+            </div>
+          </div>
+          <div style={{ ...shellStyle, marginBottom:12 }}>
+            <div style={coreStyle}>
+              <div style={cardTitle}>Preview Dokumen</div>
+              <div style={emptyBox}>Memuat detail dokumen…</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          {[110, 150, 130].map(h => (
+            <div key={h} style={shellStyle}><div style={{ ...coreStyle, minHeight:h }}><div style={{ fontSize:12 }}><Bar w={140} /></div></div></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
   if (error && !dok) return <div style={{ ...centerStyle, color:'#A32D2D', fontFamily: FONT }}><GlobalStyle />{error}</div>;
   if (!dok) return null;
 

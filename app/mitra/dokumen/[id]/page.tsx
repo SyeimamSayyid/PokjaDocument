@@ -33,7 +33,15 @@ type DokumenRespons = { message?: string; dokumen: Dokumen };
 // Gambar halaman pertama dokumen (thumbnail Google Drive) sebagai pengganti
 // pratinjau lengkap. Jika uji GTmetrix menunjukkan gambar ini menjadi elemen
 // LCP yang lambat, ubah ke false: kotak teks + tombol yang tampil.
-const PRATINJAU_GAMBAR = true;
+// Uji coba GTmetrix 8 Des 2026 (halaman admin H05): gambar ini menjadi elemen
+// LCP dan tampil ~0,4 detik setelah halaman muncul, jadi dinonaktifkan.
+const PRATINJAU_GAMBAR = false;
+
+// Kotak abu-abu pengganti teks selama data dimuat (kerangka halaman).
+function Bar({ w }: { w: number | string }) {
+  return <span aria-hidden="true" style={{ display:'inline-block', width:w, maxWidth:'100%', height:'1em', borderRadius:6, background:'rgba(30,58,95,0.07)', verticalAlign:'middle' }} />;
+}
+
 interface FotoItem { fileId: string; nama: string; ukuran: number; thumbnailUrl: string; url: string; caption: string; tanggalUpload: string; }
 
 const STATUS_COLOR: Record<string, { bg: string; color: string }> = {
@@ -409,7 +417,54 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
     localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra';
   };
 
-  if (loading) return <div style={{ ...centerStyle, fontFamily: FONT }}><GlobalStyle />Memuat dokumen…</div>;
+  // Selama data dokumen dimuat, kerangka halaman (navigasi dan kartu kosong)
+  // sudah tampil, bukan layar bertuliskan "Memuat…" saja (Speed Index).
+  if (loading) return (
+    // key: kerangka dipasang sebagai elemen tersendiri supaya tidak "dipakai
+    // ulang" React untuk tampilan berikutnya (mencegah pergeseran tata letak).
+    <div key="kerangka" style={{ minHeight:'100vh', background:'linear-gradient(180deg,#f7f9fc,#eef2f8)', fontFamily: FONT }}>
+      <GlobalStyle />
+      <nav style={navStyle} className="nav-detail">
+        <a href="/dashboard/mitra" style={backLink}><FiArrowLeft size={13} /> Dashboard Saya</a>
+        <div style={{ fontWeight:700, fontSize:13.5, color:'#0f1f3d' }}>Detail Dokumen</div>
+        <div style={{ display:'flex', gap:8, alignItems:'center' }} className="nav-aksi">
+          <a href="/panduan/mitra.docx" download style={{ ...btnSm, textDecoration:'none', display:'flex', alignItems:'center', gap:5 }} className="btn-hover">
+            <FiDownload size={13} /> Panduan
+          </a>
+          <a href="/dashboard/mitra/saran" style={{ ...btnSm, textDecoration:'none', display:'flex', alignItems:'center', gap:5 }} className="btn-hover">
+            <FiMessageSquare size={13} /> Saran
+          </a>
+          <button onClick={bukaNotif} style={{ ...btnSm, position:'relative', padding:'8px 11px' }} className="btn-hover" title="Notifikasi">
+            <FiBell size={14} />
+          </button>
+          <button onClick={logout} style={btnSm} className="btn-hover"><FiLogOut size={13} style={{ marginRight:5, verticalAlign:'middle' }} />Keluar</button>
+        </div>
+      </nav>
+      <div aria-busy="true" style={{ maxWidth:1000, margin:'0 auto', padding:'1.5rem 1.25rem 3rem', display:'grid', gridTemplateColumns:'1fr 340px', gap:16 }} className="detail-grid-mitra">
+        <div>
+          <div style={{ ...shellStyle, marginBottom:14 }}>
+            <div style={coreStyle}>
+              <div style={{ fontSize:10.5, marginBottom:10 }}><Bar w={150} /></div>
+              <div style={{ fontSize:18, marginBottom:4 }}><Bar w={260} /></div>
+              <div style={{ fontSize:13.5 }}><Bar w={180} /></div>
+              <div style={{ fontSize:12, marginTop:8 }}><Bar w={280} /></div>
+            </div>
+          </div>
+          <div style={{ ...shellStyle, marginBottom:14 }}>
+            <div style={coreStyle}>
+              <div style={cardTitle}>Preview Dokumen</div>
+              <div style={emptyBox}>Memuat dokumen…</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          {[110, 140, 120].map(h => (
+            <div key={h} style={shellStyle}><div style={{ ...coreStyle, minHeight:h }}><div style={{ fontSize:12.5 }}><Bar w={140} /></div></div></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
   if (error && !dok) return (
     <div style={{ ...centerStyle, color:'#A32D2D', fontFamily: FONT }}>
       <GlobalStyle />
