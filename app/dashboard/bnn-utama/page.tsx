@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import LoaderPage from '@/components/LoaderPage';
+import { startTransition, useEffect, useState } from 'react';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
 import dynamic from 'next/dynamic';
 
@@ -69,6 +68,25 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: '/dashboard/superadmin/kelola-admin', icon: <FiShield size={17} />, label: 'Daftar Admin' },
 ];
 
+// Optimasi Performance Efficiency (uji ulang GTmetrix):
+// Sebelumnya seluruh halaman diganti layar loader sampai data Google Sheets
+// masuk, sehingga LCP dan Speed Index sama dengan lamanya menunggu data.
+// Sekarang kerangka dashboard langsung tampil sejak HTML pertama; angka dan
+// daftar diisi begitu data masuk. Pengganti sementara dibuat berukuran sama
+// dengan isi aslinya supaya tata letak tidak bergeser (CLS).
+const EMPTY_RINGKASAN: Ringkasan = {
+  totalInstitusi: 0, totalDokumen: 0, mouCount: 0, pksCount: 0, statusCount: {}, menungguReview: 0,
+};
+
+function Bar({ w }: { w: number | string }) {
+  return (
+    <span aria-hidden="true" style={{
+      display: 'inline-block', width: w, maxWidth: '100%', height: '1em',
+      borderRadius: 6, background: 'rgba(47,84,73,0.08)', verticalAlign: 'middle',
+    }} />
+  );
+}
+
 export default function BnnUtamaDashboard() {
   const [nama, setNama] = useState('');
   const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null);
@@ -84,7 +102,6 @@ export default function BnnUtamaDashboard() {
   const [disetujuiTerbuka, setDisetujuiTerbuka] = useState(false);
   const [idTerakhirDilihat, setIdTerakhirDilihat] = useState<string>('');
   const [riwayat, setRiwayat] = useState<Riwayat[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -109,7 +126,10 @@ export default function BnnUtamaDashboard() {
       })
       .then(d => {
         if (!d) return;
-        if (d.message || d.error) { setError(d.message || 'Gagal memuat data.'); setLoading(false); return; }
+        if (d.message || d.error) { setError(d.message || 'Gagal memuat data.'); return; }
+        // startTransition: isi dashboard dirender bertahap, tidak dalam satu
+        // tugas panjang, sehingga utas utama tidak terblokir lama (TBT).
+        startTransition(() => {
         setRingkasan(d.ringkasan);
         setChartSumber(d.chartSumber || { sistem: 0, arsip: 0 });
         setChartMitra(d.chartMitra || { totalInstitusi: 0, mitraTerdaftar: 0 });
@@ -119,14 +139,14 @@ export default function BnnUtamaDashboard() {
         setDokumenBaru(d.dokumenBaru || []);
         try { setIdTerakhirDilihat(localStorage.getItem('bnnUtama_dokBaru_dilihat') || ''); } catch {}
         setRiwayat(d.riwayatKeputusan || []);
-        setLoading(false);
+        });
 
         fetch('/api/dokumen/dokumen-basah')
           .then(r => r.json())
           .then(dd => setDokumenBasahMenunggu((dd.data || []).filter((x: { ttdStatus: string }) => x.ttdStatus === 'Menunggu Basah').length))
           .catch(() => {});
       })
-      .catch(() => { setError('Gagal memuat data.'); setLoading(false); });
+      .catch(() => { setError('Gagal memuat data.'); });
   }, []);
 
   const logout = async () => {
@@ -134,16 +154,10 @@ export default function BnnUtamaDashboard() {
     window.location.href = '/login';
   };
 
-  if (loading) return <LoaderPage text="Memuat dashboard BNN Utama..." />;
-  if (error || !ringkasan) {
-    return (
-      <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, color: RED, gap: 10 }}>
-        <FiAlertCircle size={44} style={{ opacity: 0.5 }} />
-        <div style={{ fontSize: 16, fontWeight: 700 }}>Gagal Memuat Data</div>
-        <div style={{ fontSize: 13, color: '#9aa5a1' }}>{error}</div>
-      </div>
-    );
-  }
+  // Halaman tidak lagi menunggu data sebelum tampil (lihat catatan di atas).
+  const ready = ringkasan !== null;
+  const rk: Ringkasan = ringkasan ?? EMPTY_RINGKASAN;
+  const ph = (v: number | string) => (ready ? v : '–'); // angka atau tanda tunggu
 
   const totalSumber = chartSumber.sistem + chartSumber.arsip || 1;
   const persenSistem = Math.round((chartSumber.sistem / totalSumber) * 100);
@@ -218,11 +232,25 @@ export default function BnnUtamaDashboard() {
           </a>
         </div>
 
-        {/* Card Dokumen Baru — bagian tetap di layout dashboard, bisa dibuka/tutup */}
-        {dokumenBaru.length > 0 && (
+        {error ? (
+          <div role="alert" style={{ ...shell, marginBottom: 18 }}>
+            <div style={{ ...core, padding: '1.1rem 1.3rem', display: 'flex', alignItems: 'center', gap: 10, color: RED }}>
+              <FiAlertCircle size={22} style={{ opacity: 0.6, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700 }}>Gagal Memuat Data</div>
+                <div style={{ fontSize: 12.5, color: '#9aa5a1' }}>{error}</div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Card Dokumen Baru — bagian tetap di layout dashboard, bisa dibuka/tutup.
+            Kartu ini sekarang selalu tampil (juga saat daftar kosong) supaya
+            posisi kartu di bawahnya tidak melompat ketika data masuk. */}
+        {(
           <div style={{ ...shell, marginBottom: 18 }} className="rise">
             <div style={{ ...core, padding: 0, overflow: 'hidden' }}>
-              <button onClick={toggleCardBaru} style={{
+              <button onClick={toggleCardBaru} disabled={!ready} style={{
                 width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '1.1rem 1.3rem',
                 background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, textAlign: 'left',
               }}>
@@ -231,10 +259,14 @@ export default function BnnUtamaDashboard() {
                 {jumlahBelumDilihat > 0 && (
                   <span style={{ fontSize: 10, fontWeight: 800, background: '#DC2626', color: '#fff', borderRadius: 100, padding: '1px 8px' }}>{jumlahBelumDilihat}</span>
                 )}
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>{cardBaruTerbuka ? 'Tutup' : 'Buka'}</span>
+                <span style={{ fontSize: 11, color: '#94a3b8' }}>{!ready ? 'Memuat…' : cardBaruTerbuka ? 'Tutup' : 'Buka'}</span>
               </button>
 
-              {cardBaruTerbuka && (
+              {cardBaruTerbuka && dokumenBaru.length === 0 && (
+                <div style={{ padding: '0 1.3rem 1.1rem', fontSize: 12.5, color: '#94a3b8' }}>Belum ada dokumen baru.</div>
+              )}
+
+              {cardBaruTerbuka && dokumenBaru.length > 0 && (
                 <div style={{ padding: '0 1.3rem 1.1rem' }} className="rise">
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
                     {dokumenBaru.map(d => (
@@ -260,16 +292,16 @@ export default function BnnUtamaDashboard() {
         {/* Ringkasan stat cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginBottom: 18 }}>
           {[
-            { lbl: 'Total Institusi', val: ringkasan.totalInstitusi, icon: <FiFolder size={14} /> },
-            { lbl: 'Total Dokumen', val: ringkasan.totalDokumen, icon: <FiFileText size={14} /> },
-            { lbl: 'MOU', val: ringkasan.mouCount, icon: <FiCheckCircle size={14} /> },
-            { lbl: 'PKS', val: ringkasan.pksCount, icon: <FiClipboard size={14} /> },
-            { lbl: 'Menunggu Draft', val: ringkasan.menungguReview, icon: <FiInbox size={14} />, warn: ringkasan.menungguReview > 0 },
+            { lbl: 'Total Institusi', val: rk.totalInstitusi, icon: <FiFolder size={14} /> },
+            { lbl: 'Total Dokumen', val: rk.totalDokumen, icon: <FiFileText size={14} /> },
+            { lbl: 'MOU', val: rk.mouCount, icon: <FiCheckCircle size={14} /> },
+            { lbl: 'PKS', val: rk.pksCount, icon: <FiClipboard size={14} /> },
+            { lbl: 'Menunggu Draft', val: rk.menungguReview, icon: <FiInbox size={14} />, warn: rk.menungguReview > 0 },
           ].map((s, i) => (
             <div key={s.lbl} style={{ ...shellSm, animationDelay: `${0.03 * i}s` }} className="rise">
               <div style={{ ...coreSm, padding: '1rem 1.1rem' }}>
                 <div style={{ fontSize: 10.5, color: 'rgba(47,84,73,0.6)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>{s.icon} {s.lbl}</div>
-                <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: '-0.02em', color: s.warn ? RED : JADE_DEEP }}>{s.val}</div>
+                <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: '-0.02em', color: !ready ? 'rgba(47,84,73,0.2)' : s.warn ? RED : JADE_DEEP }}>{ph(s.val)}</div>
               </div>
             </div>
           ))}
@@ -281,7 +313,7 @@ export default function BnnUtamaDashboard() {
             <div style={{ ...core, padding: '1.1rem 1.2rem' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: JADE_DEEP, marginBottom: 14 }}>Dokumen: Sistem vs Arsip</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <DonutChart
+                {!ready ? <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'rgba(47,84,73,0.06)', flexShrink: 0 }} /> : <DonutChart
                   size={110} thickness={14}
                   segments={[
                     { label: 'Sistem', value: chartSumber.sistem, color: JADE_DEEP },
@@ -289,15 +321,15 @@ export default function BnnUtamaDashboard() {
                   ]}
                   centerLabel={`${persenSistem}%`}
                   centerSub="Sistem"
-                />
+                />}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ width: 9, height: 9, borderRadius: 3, background: JADE_DEEP, flexShrink: 0 }} />
-                    <span style={{ fontSize: 11.5, color: '#334155' }}>Sistem: <strong>{chartSumber.sistem}</strong></span>
+                    <span style={{ fontSize: 11.5, color: '#334155' }}>Sistem: <strong>{ph(chartSumber.sistem)}</strong></span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ width: 9, height: 9, borderRadius: 3, background: GOLD, flexShrink: 0 }} />
-                    <span style={{ fontSize: 11.5, color: '#334155' }}>Arsip: <strong>{chartSumber.arsip}</strong></span>
+                    <span style={{ fontSize: 11.5, color: '#334155' }}>Arsip: <strong>{ph(chartSumber.arsip)}</strong></span>
                   </div>
                 </div>
               </div>
@@ -308,7 +340,7 @@ export default function BnnUtamaDashboard() {
             <div style={{ ...core, padding: '1.1rem 1.2rem' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: JADE_DEEP, marginBottom: 14 }}>Institusi vs Mitra Terdaftar</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <DonutChart
+                {!ready ? <div style={{ width: 110, height: 110, borderRadius: '50%', background: 'rgba(47,84,73,0.06)', flexShrink: 0 }} /> : <DonutChart
                   size={110} thickness={14}
                   segments={[
                     { label: 'Terdaftar', value: chartMitra.mitraTerdaftar, color: INDIGO },
@@ -316,15 +348,15 @@ export default function BnnUtamaDashboard() {
                   ]}
                   centerLabel={String(chartMitra.mitraTerdaftar)}
                   centerSub="Terdaftar"
-                />
+                />}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ width: 9, height: 9, borderRadius: 3, background: INDIGO, flexShrink: 0 }} />
-                    <span style={{ fontSize: 11.5, color: '#334155' }}>Terdaftar: <strong>{chartMitra.mitraTerdaftar}</strong></span>
+                    <span style={{ fontSize: 11.5, color: '#334155' }}>Terdaftar: <strong>{ph(chartMitra.mitraTerdaftar)}</strong></span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ width: 9, height: 9, borderRadius: 3, background: 'rgba(33,40,66,0.25)', flexShrink: 0 }} />
-                    <span style={{ fontSize: 11.5, color: '#334155' }}>Total institusi: <strong>{chartMitra.totalInstitusi}</strong></span>
+                    <span style={{ fontSize: 11.5, color: '#334155' }}>Total institusi: <strong>{ph(chartMitra.totalInstitusi)}</strong></span>
                   </div>
                 </div>
               </div>
@@ -334,12 +366,12 @@ export default function BnnUtamaDashboard() {
           <div style={shell} className="rise">
             <div style={{ ...core, padding: '1.1rem 1.2rem' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: JADE_DEEP, marginBottom: 6 }}>Jenis Dokumen</div>
-              <BarChart height={130} groups={[
-                { label: 'MOU', values: [{ value: ringkasan.mouCount, color: JADE_DEEP }] },
-                { label: 'PKS', values: [{ value: ringkasan.pksCount, color: GOLD }] },
+              {!ready ? <div style={{ width: '100%', height: 130, borderRadius: 12, background: 'rgba(47,84,73,0.04)' }} /> : <BarChart height={130} groups={[
+                { label: 'MOU', values: [{ value: rk.mouCount, color: JADE_DEEP }] },
+                { label: 'PKS', values: [{ value: rk.pksCount, color: GOLD }] },
                 { label: 'Sistem', values: [{ value: chartSumber.sistem, color: '#7BA396' }] },
                 { label: 'Arsip', values: [{ value: chartSumber.arsip, color: '#D4B483' }] },
-              ]} />
+              ]} />}
             </div>
           </div>
         </div>
@@ -349,9 +381,14 @@ export default function BnnUtamaDashboard() {
           <div style={{ ...core, padding: '1.3rem 1.4rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
               <FiClipboard size={16} style={{ color: JADE_DEEP }} />
-              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP }}>Antrian Draft ({antrian.length})</span>
+              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP }}>Antrian Draft ({ph(antrian.length)})</span>
             </div>
-            {antrian.length === 0 ? (
+            {!ready ? (
+              <div aria-busy="true" style={{ textAlign: 'center', padding: '2rem', color: 'rgba(47,84,73,0.35)' }}>
+                <div style={{ width: 32, height: 32, margin: '0 auto 8px' }} />
+                <div style={{ fontSize: 13, fontWeight: 600 }}><Bar w={240} /></div>
+              </div>
+            ) : antrian.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem', color: 'rgba(47,84,73,0.35)' }}>
                 <FiCheckCircle size={32} style={{ opacity: 0.5, marginBottom: 8 }} />
                 <div style={{ fontSize: 13, fontWeight: 600 }}>Tidak ada dokumen berstatus draft saat ini</div>
@@ -381,12 +418,12 @@ export default function BnnUtamaDashboard() {
         {/* Dokumen Selesai — lintas provinsi, collapsible karena bisa panjang */}
         <div style={{ ...shell, marginTop: 18 }} className="rise">
           <div style={{ ...core, padding: 0, overflow: 'hidden' }}>
-            <button onClick={() => setSelesaiTerbuka(v => !v)} style={{
+            <button onClick={() => setSelesaiTerbuka(v => !v)} disabled={!ready} style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '1.3rem 1.4rem',
               background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, textAlign: 'left',
             }}>
               <FiCheckCircle size={16} style={{ color: JADE_DEEP, flexShrink: 0 }} />
-              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP, flex: 1 }}>Dokumen Selesai ({dokumenSelesaiList.length})</span>
+              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP, flex: 1 }}>Dokumen Selesai ({ph(dokumenSelesaiList.length)})</span>
               <span style={{ fontSize: 11, color: '#94a3b8' }}>{selesaiTerbuka ? 'Tutup' : 'Buka'}</span>
             </button>
 
@@ -426,14 +463,14 @@ export default function BnnUtamaDashboard() {
         {/* Dokumen Disetujui — sudah di-ACC final oleh BNN Utama sendiri */}
         <div style={{ ...shell, marginTop: 18 }} className="rise">
           <div style={{ ...core, padding: 0, overflow: 'hidden' }}>
-            <button onClick={() => setDisetujuiTerbuka(v => !v)} style={{
+            <button onClick={() => setDisetujuiTerbuka(v => !v)} disabled={!ready} style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '1.3rem 1.4rem',
               background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, textAlign: 'left',
             }}>
               <span style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', width:20, height:20, borderRadius:'50%', background:'#1D4ED8', color:'#fff', flexShrink:0 }}>
                 <FiCheck size={12} strokeWidth={3} />
               </span>
-              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP, flex: 1 }}>Dokumen Disetujui ({dokumenDisetujuiList.length})</span>
+              <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP, flex: 1 }}>Dokumen Disetujui ({ph(dokumenDisetujuiList.length)})</span>
               <span style={{ fontSize: 11, color: '#94a3b8' }}>{disetujuiTerbuka ? 'Tutup' : 'Buka'}</span>
             </button>
 
@@ -479,7 +516,12 @@ export default function BnnUtamaDashboard() {
               <FiFileText size={16} style={{ color: JADE_DEEP }} />
               <span style={{ fontSize: 14.5, fontWeight: 800, color: JADE_DEEP }}>Riwayat Keputusan Terbaru</span>
             </div>
-            {riwayat.length === 0 ? (
+            {!ready ? (
+              <div aria-busy="true" style={{ textAlign: 'center', padding: '2rem', color: 'rgba(47,84,73,0.35)' }}>
+                <div style={{ width: 32, height: 32, margin: '0 auto 8px' }} />
+                <div style={{ fontSize: 13, fontWeight: 600 }}><Bar w={220} /></div>
+              </div>
+            ) : riwayat.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem', color: 'rgba(47,84,73,0.35)' }}>
                 <FiClock size={32} style={{ opacity: 0.5, marginBottom: 8 }} />
                 <div style={{ fontSize: 13, fontWeight: 600 }}>Belum ada keputusan yang tercatat</div>

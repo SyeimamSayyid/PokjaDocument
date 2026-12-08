@@ -28,6 +28,12 @@ interface Dokumen {
 }
 
 interface Notif { id: string; tipe: string; judul: string; pesan: string; dibaca: boolean; tglDibuat: string; }
+type DokumenRespons = { message?: string; dokumen: Dokumen };
+
+// Gambar halaman pertama dokumen (thumbnail Google Drive) sebagai pengganti
+// pratinjau lengkap. Jika uji GTmetrix menunjukkan gambar ini menjadi elemen
+// LCP yang lambat, ubah ke false: kotak teks + tombol yang tampil.
+const PRATINJAU_GAMBAR = true;
 interface FotoItem { fileId: string; nama: string; ukuran: number; thumbnailUrl: string; url: string; caption: string; tanggalUpload: string; }
 
 const STATUS_COLOR: Record<string, { bg: string; color: string }> = {
@@ -150,9 +156,10 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
     finally { setUploadingTemplate(false); if (e.target) e.target.value = ''; }
   };
 
-  const loadDok = useCallback(() => {
-    fetch(`/api/dokumen/${id}`)
-      .then(r => r.json())
+  // sudahDiminta: permintaan /api/dokumen/[id] yang sudah dikirim lebih awal
+  // (lihat useEffect di bawah). Tanpa argumen, data diminta ulang (refresh).
+  const loadDok = useCallback((sudahDiminta?: Promise<DokumenRespons>) => {
+    (sudahDiminta ?? fetch(`/api/dokumen/${id}`).then(r => r.json() as Promise<DokumenRespons>))
       .then(d => {
         if (d.message) { setError(d.message); setLoading(false); return; }
         setDok(d.dokumen);
@@ -183,6 +190,12 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
 
   useEffect(() => {
     let batal = false;
+    // Optimasi: data dokumen diminta BERSAMAAN dengan pengecekan sesi (paralel),
+    // tidak menunggu /api/auth/me selesai dulu. Hasilnya tetap baru ditampilkan
+    // SETELAH sesi terbukti milik dokumen ini, dan API dokumen tetap memeriksa
+    // sesi di sisi server, jadi aturan akses tidak berubah.
+    const pDok = fetch(`/api/dokumen/${id}`).then(r => r.json() as Promise<DokumenRespons>);
+    pDok.catch(() => {}); // cegah peringatan jika halaman dialihkan sebelum dipakai
     (async () => {
       // Sumber utama: data login di Local Storage. Kalau kosong (mis. terhapus),
       // pulihkan dari sesi server (cookie) sebelum mengarahkan ke halaman login.
@@ -200,7 +213,7 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
       if (batal) return;
       if (!idDokumenSesi) { window.location.href = '/login-mitra'; return; }
       if (idDokumenSesi !== id) { setError('Anda tidak memiliki akses ke dokumen ini.'); setLoading(false); return; }
-      loadDok();
+      loadDok(pDok);
       loadNotif();
       loadTemplateMitra();
     })();
@@ -558,13 +571,16 @@ export default function MitraDokumenDetailPage({ params }: { params: Promise<{ i
                 <iframe src={dok.embedUrl} loading="lazy" style={{ width:'100%', height:500, border:'1px solid rgba(29,78,216,0.10)', borderRadius:16 }} title={dok.judul} />
               ) : !showIframe && dok.embedUrl ? (
                 <div style={{ ...emptyBox, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
-                  {dok.docsId && !thumbGagal ? (
+                  {PRATINJAU_GAMBAR && dok.docsId && !thumbGagal ? (
+                    // Tanpa loading="lazy": gambar ini berada di layar pertama,
+                    // jadi lazy-load justru menunda tampilnya (LCP). Rasio A4
+                    // disiapkan sejak awal supaya isi di bawahnya tidak bergeser.
                     <img
                       src={`https://drive.google.com/thumbnail?id=${dok.docsId}&sz=w600`}
                       alt={`Halaman pertama ${dok.judul}`}
-                      loading="lazy" decoding="async"
+                      decoding="async"
                       onError={() => setThumbGagal(true)}
-                      style={{ width:'100%', maxWidth:420, height:'auto', borderRadius:12, border:'1px solid rgba(29,78,216,0.10)', background:'#fff' }}
+                      style={{ width:'100%', maxWidth:420, height:'auto', aspectRatio:'210 / 297', objectFit:'contain', borderRadius:12, border:'1px solid rgba(29,78,216,0.10)', background:'#fff' }}
                     />
                   ) : (
                     <div>Pratinjau dokumen belum dimuat agar halaman lebih cepat terbuka.</div>

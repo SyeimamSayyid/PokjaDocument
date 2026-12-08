@@ -44,13 +44,21 @@ function barColor(persen: number): string {
   return BLUE;
 }
 
+// Data dokumen terbaru (status publikasi, tanggal) dari /api/dokumen/[id].
+interface DokumenSegar {
+  sudahDipublikasi?: boolean; tglKegiatanSelesai?: string; manualLog?: string;
+  tglBerlaku?: string; tglBerakhir?: string;
+}
+
 // Ambil data sesi mitra. Sumber utama: Local Storage (diisi saat login mitra).
 // Kalau kosong (mis. terhapus), sesi dipulihkan dari server lewat cookie
 // paktasign_session, lalu data dokumennya dilengkapi dari API dokumen.
-async function ambilSesiMitra(): Promise<MitraUser | null> {
+// Optimasi: pada jalur cookie, data dokumen yang sudah diambil di sini ikut
+// dikembalikan (segar) supaya halaman tidak meminta /api/dokumen/[id] dua kali.
+async function ambilSesiMitra(): Promise<{ user: MitraUser; segar?: DokumenSegar } | null> {
   try {
     const raw = localStorage.getItem('paktasign_mitra');
-    if (raw) return JSON.parse(raw) as MitraUser;
+    if (raw) return { user: JSON.parse(raw) as MitraUser };
   } catch {}
   try {
     const r = await fetch('/api/auth/me');
@@ -58,14 +66,15 @@ async function ambilSesiMitra(): Promise<MitraUser | null> {
     const s = await r.json();
     if (s.role !== 'mitra' || !s.idDokumen) return null;
     let k: Record<string, string> = {};
+    let segar: DokumenSegar | undefined;
     const rd = await fetch(`/api/dokumen/${s.idDokumen}`);
-    if (rd.ok) { const dj = await rd.json(); k = dj.dokumen || {}; }
-    return {
+    if (rd.ok) { const dj = await rd.json(); k = dj.dokumen || {}; segar = dj.dokumen || undefined; }
+    return { segar, user: {
       role: 'mitra', idDokumen: s.idDokumen, namaMitra: s.namaMitra || k.namaMitra || '',
       jenis: k.jenis || '', judul: k.judul || '', status: k.status || '',
       docsId: k.docsId || '', docsUrl: k.docsUrl || '', folderId: '', fotoFolderId: k.fotoFolderId || '',
       tglBerlaku: k.tglBerlaku || '', tglBerakhir: k.tglBerakhir || '', kodeExpire: '',
-    };
+    } };
   } catch { return null; }
 }
 
@@ -121,8 +130,18 @@ export default function DashboardMitraPage() {
     ambilSesiMitra().then(hasil => {
     if (batal) return;
     if (!hasil) { window.location.href = '/login-mitra'; return; }
-    const u: MitraUser = hasil;
+    const u: MitraUser = hasil.user;
+    const terapkanSegar = (dk: DokumenSegar) => {
+      setSudahDipublikasi(!!dk.sudahDipublikasi);
+      setTglKegiatanSelesai(dk.tglKegiatanSelesai || '');
+      setManualLog(dk.manualLog || '');
+      setTglBerlakuFresh(dk.tglBerlaku || '');
+      setTglBerakhirFresh(dk.tglBerakhir || '');
+    };
     try {
+      // Kalau data dokumen sudah ikut terambil saat memulihkan sesi, langsung
+      // dipakai sehingga tampilan pertama sudah sesuai status publikasi.
+      if (hasil.segar) terapkanSegar(hasil.segar);
       setUser(u);
       loadFoto(u.idDokumen);
       loadNotif(u.idDokumen);
@@ -131,19 +150,14 @@ export default function DashboardMitraPage() {
         .then(d => setLabelMitra(d.label || u.namaMitra))
         .catch(() => setLabelMitra(u.namaMitra));
       // Data user di localStorage cuma snapshot saat login — status publikasi
-      // & tanggal kegiatan bisa berubah belakangan, jadi ambil yang terbaru.
-      fetch(`/api/dokumen/${u.idDokumen}`)
-        .then(r => r.json())
-        .then(d => {
-          if (d.dokumen) {
-            setSudahDipublikasi(!!d.dokumen.sudahDipublikasi);
-            setTglKegiatanSelesai(d.dokumen.tglKegiatanSelesai || '');
-            setManualLog(d.dokumen.manualLog || '');
-            setTglBerlakuFresh(d.dokumen.tglBerlaku || '');
-            setTglBerakhirFresh(d.dokumen.tglBerakhir || '');
-          }
-        })
-        .catch(() => {});
+      // & tanggal kegiatan bisa berubah belakangan, jadi ambil yang terbaru
+      // (kecuali sudah terambil saat pemulihan sesi lewat cookie).
+      if (!hasil.segar) {
+        fetch(`/api/dokumen/${u.idDokumen}`)
+          .then(r => r.json())
+          .then(d => { if (d.dokumen) terapkanSegar(d.dokumen); })
+          .catch(() => {});
+      }
       fetch('/api/dokumen/aktivitas', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idDokumen: u.idDokumen, aktor: u.namaMitra, peran: 'mitra' }),

@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import LoaderPage from '@/components/LoaderPage';
+import { startTransition, useEffect, useState } from 'react';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
 import dynamic from 'next/dynamic';
 
@@ -84,6 +83,55 @@ const CREAM = '#FAF8F0';        // Milk — latar & elemen terang
 const GOLD_ACCENT = '#4A7FB5';  // sky pertengahan — dipakai sebagai teks/aksen kedua
 const RED = '#A32D2D';          // fungsional: bahaya/kedaluwarsa saja
 const SKY = '#BED9F4'; // dipakai langsung buat badge/background terang
+
+// Optimasi Performance Efficiency (uji ulang GTmetrix):
+// Sebelumnya seluruh halaman diganti layar loader sampai data Google Sheets
+// masuk, sehingga LCP dan Speed Index sama dengan lamanya menunggu data.
+// Sekarang kerangka dashboard (sidebar, navigasi, judul, kotak statistik)
+// langsung tampil sejak HTML pertama, lalu angka diisi begitu data masuk.
+// Kotak abu-abu di bawah dipakai sebagai pengganti sementara dengan tinggi
+// yang sama dengan isi aslinya supaya tata letak tidak bergeser (CLS).
+const EMPTY_STATS: Stats = {
+  pengajuanMenunggu: 0, pengajuanDiterima: 0, pengajuanDitolak: 0,
+  dokDraft: 0, dokAktif: 0, dokHampirExpire: 0, dokExpired: 0, totalDok: 0,
+};
+
+function Bar({ w }: { w: number | string }) {
+  return (
+    <span aria-hidden="true" style={{
+      display: 'inline-block', width: w, maxWidth: '100%', height: '1em',
+      borderRadius: 6, background: 'rgba(30,58,95,0.07)', verticalAlign: 'middle',
+    }} />
+  );
+}
+
+function DataPlaceholder() {
+  return (
+    <div aria-busy="true" aria-label="Memuat data dashboard">
+      {/* Pengganti kotak peringatan masa berlaku (tinggi = kotak berisi satu dokumen) */}
+      <div style={{ ...shell, marginBottom: 18 }}>
+        <div style={{ ...core, padding: '1.2rem 1.4rem' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12 }}><Bar w={260} /></div>
+          <div style={{ borderRadius: 14, padding: '12px 16px', border: '1px solid rgba(30,58,95,0.06)' }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700 }}><Bar w={180} /></div>
+            <div style={{ fontSize: 11.5, marginTop: 3 }}><Bar w={320} /></div>
+          </div>
+        </div>
+      </div>
+      {/* Pengganti baris tiga kartu grafik */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: 14, marginBottom: 18 }} className="grid-chart">
+        {[0, 1, 2].map(i => (
+          <div key={i} style={shell}>
+            <div style={{ ...core, padding: '1.2rem 1.4rem', minHeight: 104 + 29 }}>
+              <div style={{ fontSize: 10.5, marginBottom: 14 }}><Bar w={140} /></div>
+              <div style={{ width: 104, height: 104, borderRadius: '50%', background: 'rgba(30,58,95,0.05)' }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function HukumCardActive({ item }: { item: HukumFeature }) {
   const goTo = () => { window.location.href = item.href || '#'; };
@@ -177,7 +225,6 @@ export default function AdminDashboard() {
   const [dokumenTerbaru, setDokumenTerbaru] = useState<DokItem[]>([]);
   const [dokumenDisetujui, setDokumenDisetujui] = useState<DokDisetujui[]>([]);
   const [alertExpire, setAlertExpire] = useState<AlertItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showTotalBreakdown, setShowTotalBreakdown] = useState(false);
 
@@ -207,7 +254,11 @@ export default function AdminDashboard() {
 
         pData
           .then(d => {
-            if (!d || d.error) { setError('Gagal memuat data.'); setLoading(false); return; }
+            if (!d || d.error) { setError('Gagal memuat data.'); return; }
+            // startTransition: React mengisi seluruh isi dashboard secara
+            // bertahap (tidak dalam satu tugas panjang), sehingga utas utama
+            // peramban tidak terblokir lama (Total Blocking Time).
+            startTransition(() => {
             setStats({
               ...d.stats,
               mouCount: d.stats.mouCount ?? Math.round(d.stats.totalDok * 0.6),
@@ -222,9 +273,9 @@ export default function AdminDashboard() {
             setDokumenTerbaru(d.dokumenTerbaru || []);
             setDokumenDisetujui(d.dokumenDisetujui || []);
             setAlertExpire(d.alertExpire || []);
-            setLoading(false);
+            });
           })
-          .catch(() => { setError('Gagal memuat data.'); setLoading(false); })
+          .catch(() => { setError('Gagal memuat data.'); })
           .finally(() => {
             // Badge notifikasi sidebar — pertanyaan chatbot menunggu & masukan
             // saran belum dibaca. Diambil SETELAH data utama tampil supaya tidak
@@ -284,16 +335,10 @@ export default function AdminDashboard() {
     window.location.href = '/login';
   };
 
-  if (loading) return <LoaderPage text="Memuat dashboard..." />;
-  if (error || !stats) {
-    return (
-      <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, color: '#b91c1c', gap: 10 }}>
-        <FiAlertCircle size={44} style={{ opacity: 0.5 }} />
-        <div style={{ fontSize: 16, fontWeight: 700 }}>Gagal Memuat Data</div>
-        <div style={{ fontSize: 13, color: '#9aa5a1' }}>{error || 'Terjadi kesalahan.'}</div>
-      </div>
-    );
-  }
+  // Halaman tidak lagi menunggu data sebelum tampil (lihat catatan di atas).
+  const ready = stats !== null;
+  const st: Stats = stats ?? EMPTY_STATS;
+  const ph = (v: number | string) => (ready ? v : '–'); // angka atau tanda tunggu
 
   const jenisPill = (j: string) => (j || '').toLowerCase() === 'mou' ? { c: INDIGO, bg: 'rgba(30,58,95,0.08)' } : { c: GOLD_ACCENT, bg: '#EAF2FC' };
   const statusInfo = (s: string): { c: string; bg: string; label: string } => {
@@ -308,37 +353,37 @@ export default function AdminDashboard() {
     {
       href: '/dashboard/rencana', icon: <FiCalendar size={20} strokeWidth={1.7} />, label: 'E-Planning',
       desc: 'Kelola rencana kegiatan kerja sama kelembagaan',
-      notif: (stats.pendaftaranMenunggu ?? 0) > 0
-        ? `${stats.pendaftaranMenunggu} pendaftaran menunggu`
-        : ((stats.rencanaKegiatanAktif ?? 0) > 0 ? `${stats.rencanaKegiatanAktif} aktif` : null),
+      notif: (st.pendaftaranMenunggu ?? 0) > 0
+        ? `${st.pendaftaranMenunggu} pendaftaran menunggu`
+        : ((st.rencanaKegiatanAktif ?? 0) > 0 ? `${st.rencanaKegiatanAktif} aktif` : null),
       grad: `linear-gradient(150deg,${INDIGO_LIGHT},${INDIGO})`, accent: INDIGO,
-      s1: { icon: <FiCheckCircle size={12} strokeWidth={1.8} />, val: stats.rencanaKegiatanAktif || 0, lbl: 'Aktif' },
-      s2: { icon: <FiUsers size={12} strokeWidth={1.8} />, val: stats.pendaftaranMenunggu || 0, lbl: 'Pendaftaran' },
+      s1: { icon: <FiCheckCircle size={12} strokeWidth={1.8} />, val: ph(st.rencanaKegiatanAktif || 0), lbl: 'Aktif' },
+      s2: { icon: <FiUsers size={12} strokeWidth={1.8} />, val: ph(st.pendaftaranMenunggu || 0), lbl: 'Pendaftaran' },
     },
   ];
 
-  const mouCount = stats.mouCount || 0;
-  const pksCount = stats.pksCount || 0;
-  const totalDocs = stats.totalDok || 1;
+  const mouCount = st.mouCount || 0;
+  const pksCount = st.pksCount || 0;
+  const totalDocs = st.totalDok || 1;
   const mouPercent = Math.round((mouCount / totalDocs) * 100);
   const pksPercent = Math.round((pksCount / totalDocs) * 100);
-  const aktifPercent = Math.round((stats.dokAktif / totalDocs) * 100);
-  const needAction = stats.dokHampirExpire + stats.dokExpired;
+  const aktifPercent = Math.round((st.dokAktif / totalDocs) * 100);
+  const needAction = st.dokHampirExpire + st.dokExpired;
   const needActionPercent = Math.round((needAction / totalDocs) * 100);
 
   const statCards = [
-    { lbl: 'Menunggu review', val: stats.pengajuanMenunggu, icon: <FiInbox size={14} strokeWidth={1.7} />, warn: stats.pengajuanMenunggu > 0 },
-    { lbl: 'Draft dokumen', val: stats.dokDraft, icon: <FiFileText size={14} strokeWidth={1.7} /> },
-    { lbl: 'Dokumen aktif', val: stats.dokAktif, icon: <FiCheckCircle size={14} strokeWidth={1.7} />, ok: true },
-    { lbl: 'Hampir berakhir', val: stats.dokHampirExpire, icon: <FiClock size={14} strokeWidth={1.7} />, warn: stats.dokHampirExpire > 0 },
-    { lbl: 'Kedaluwarsa', val: stats.dokExpired, icon: <FiXCircle size={14} strokeWidth={1.7} />, warn: stats.dokExpired > 0 },
-    { lbl: 'Total dokumen', val: stats.totalDok, icon: <FiFolder size={14} strokeWidth={1.7} /> },
+    { lbl: 'Menunggu review', val: st.pengajuanMenunggu, icon: <FiInbox size={14} strokeWidth={1.7} />, warn: st.pengajuanMenunggu > 0 },
+    { lbl: 'Draft dokumen', val: st.dokDraft, icon: <FiFileText size={14} strokeWidth={1.7} /> },
+    { lbl: 'Dokumen aktif', val: st.dokAktif, icon: <FiCheckCircle size={14} strokeWidth={1.7} />, ok: true },
+    { lbl: 'Hampir berakhir', val: st.dokHampirExpire, icon: <FiClock size={14} strokeWidth={1.7} />, warn: st.dokHampirExpire > 0 },
+    { lbl: 'Kedaluwarsa', val: st.dokExpired, icon: <FiXCircle size={14} strokeWidth={1.7} />, warn: st.dokExpired > 0 },
+    { lbl: 'Total dokumen', val: st.totalDok, icon: <FiFolder size={14} strokeWidth={1.7} /> },
   ];
 
   const sidebarItemsDokumen: SidebarItem[] = [
     { href: '/dashboard/admin', icon: <FiGrid size={17} />, label: 'Dashboard' },
-    { href: '/dashboard/rencana', icon: <FiCalendar size={17} />, label: 'E-Planning', notifCount: stats.pendaftaranMenunggu || 0 },
-    { href: '/dashboard/pengajuan', icon: <FiInbox size={17} />, label: 'Kelola Pengajuan', notifCount: stats.pengajuanMenunggu || 0 },
+    { href: '/dashboard/rencana', icon: <FiCalendar size={17} />, label: 'E-Planning', notifCount: st.pendaftaranMenunggu || 0 },
+    { href: '/dashboard/pengajuan', icon: <FiInbox size={17} />, label: 'Kelola Pengajuan', notifCount: st.pengajuanMenunggu || 0 },
     { href: '/dashboard/superadmin/generate-kode', icon: <FiKey size={17} />, label: 'Generate Kode' },
     { href: '/dashboard/dokumen', icon: <FiFolder size={17} />, label: 'Daftar Dokumen' },
     { href: '/dashboard/dokumen-basah', icon: <FiDroplet size={17} />, label: 'Dokumen Basah', notifCount: dokumenBasahMenunggu },
@@ -689,14 +734,14 @@ export default function AdminDashboard() {
                       {s.icon} {s.lbl}
                       {isTotal && <FiChevronDown size={12} style={{ marginLeft: 'auto', transform: showTotalBreakdown ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s ease' }} />}
                     </div>
-                    <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: s.warn ? RED : s.ok ? INDIGO : '#3a3f4d' }}>{s.val}</div>
+                    <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: !ready ? 'rgba(30,58,95,0.2)' : s.warn ? RED : s.ok ? INDIGO : '#3a3f4d' }}>{ph(s.val)}</div>
                   </div>
                 </div>
                 );
               })}
             </div>
 
-            {showTotalBreakdown && (
+            {ready && showTotalBreakdown && (
               <div style={{ ...shell, marginBottom: 18 }} className="rise">
                 <div style={{ ...core, padding: '1.2rem 1.4rem' }}>
                   <div style={{ fontSize: 10, fontWeight: 800, color: 'rgba(30,58,95,0.45)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 14 }}>
@@ -710,11 +755,11 @@ export default function AdminDashboard() {
                       <div style={{ display: 'flex', gap: 10 }}>
                         <div style={{ flex: 1, background: '#fff', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                           <div style={{ fontSize: 10, color: 'rgba(30,58,95,0.5)', fontWeight: 600, marginBottom: 3 }}>MOU</div>
-                          <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{stats.mouCount ?? 0}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{st.mouCount ?? 0}</div>
                         </div>
                         <div style={{ flex: 1, background: '#fff', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                           <div style={{ fontSize: 10, color: 'rgba(30,58,95,0.5)', fontWeight: 600, marginBottom: 3 }}>PKS</div>
-                          <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{stats.pksCount ?? 0}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{st.pksCount ?? 0}</div>
                         </div>
                       </div>
                     </div>
@@ -726,11 +771,11 @@ export default function AdminDashboard() {
                       <div style={{ display: 'flex', gap: 10 }}>
                         <div style={{ flex: 1, background: '#fff', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                           <div style={{ fontSize: 10, color: 'rgba(140,95,39,0.7)', fontWeight: 600, marginBottom: 3 }}>MOU</div>
-                          <div style={{ fontSize: 22, fontWeight: 800, color: GOLD_ACCENT }}>{stats.arsipMouCount ?? 0}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: GOLD_ACCENT }}>{st.arsipMouCount ?? 0}</div>
                         </div>
                         <div style={{ flex: 1, background: '#fff', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
                           <div style={{ fontSize: 10, color: 'rgba(140,95,39,0.7)', fontWeight: 600, marginBottom: 3 }}>PKS</div>
-                          <div style={{ fontSize: 22, fontWeight: 800, color: GOLD_ACCENT }}>{stats.arsipPksCount ?? 0}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: GOLD_ACCENT }}>{st.arsipPksCount ?? 0}</div>
                         </div>
                       </div>
                     </div>
@@ -742,6 +787,20 @@ export default function AdminDashboard() {
               </div>
             )}
 
+            {error ? (
+              <div role="alert" style={{ ...shell, marginBottom: 18 }}>
+                <div style={{ ...core, padding: '1.2rem 1.4rem', display: 'flex', alignItems: 'center', gap: 10, color: '#b91c1c' }}>
+                  <FiAlertCircle size={22} style={{ opacity: 0.6, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>Gagal Memuat Data</div>
+                    <div style={{ fontSize: 12.5, color: '#9aa5a1' }}>{error}</div>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {!ready ? (error ? null : <DataPlaceholder />) : (
+            <>
             {alertExpire.length > 0 ? (
               <div style={{ ...shell, marginBottom: 18 }} className="rise">
                 <div style={{ ...core, padding: '1.2rem 1.4rem', background: 'linear-gradient(160deg,#FBF3E7,#F5E6CC)' }}>
@@ -788,20 +847,20 @@ export default function AdminDashboard() {
                     <DonutChart
                       size={104} thickness={14}
                       segments={[
-                        { label: 'Sistem', value: stats.totalDok, color: INDIGO },
-                        { label: 'Arsip', value: stats.arsipTotal || 0, color: GOLD_ACCENT },
+                        { label: 'Sistem', value: st.totalDok, color: INDIGO },
+                        { label: 'Arsip', value: st.arsipTotal || 0, color: GOLD_ACCENT },
                       ]}
-                      centerLabel={String(stats.totalDok + (stats.arsipTotal || 0))}
+                      centerLabel={String(st.totalDok + (st.arsipTotal || 0))}
                       centerSub="Total"
                     />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                         <span style={{ width: 9, height: 9, borderRadius: 3, background: INDIGO, flexShrink: 0 }} />
-                        <span style={{ fontSize: 12, color: '#3a3f4d' }}>Sistem: <strong style={{ color: INDIGO }}>{stats.totalDok}</strong></span>
+                        <span style={{ fontSize: 12, color: '#3a3f4d' }}>Sistem: <strong style={{ color: INDIGO }}>{st.totalDok}</strong></span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                         <span style={{ width: 9, height: 9, borderRadius: 3, background: GOLD_ACCENT, flexShrink: 0 }} />
-                        <span style={{ fontSize: 12, color: '#3a3f4d' }}>Arsip: <strong style={{ color: GOLD_ACCENT }}>{stats.arsipTotal || 0}</strong></span>
+                        <span style={{ fontSize: 12, color: '#3a3f4d' }}>Arsip: <strong style={{ color: GOLD_ACCENT }}>{st.arsipTotal || 0}</strong></span>
                       </div>
                     </div>
                   </div>
@@ -820,7 +879,7 @@ export default function AdminDashboard() {
                       display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative',
                     }}>
                       <div style={{ width: 104 - 28, height: 104 - 28, borderRadius: '50%', background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                        <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{stats.mitraTerdaftar || 0}</div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: INDIGO }}>{st.mitraTerdaftar || 0}</div>
                         <div style={{ fontSize: 9, color: '#94a3b8', fontWeight: 600 }}>Mitra</div>
                       </div>
                     </div>
@@ -842,8 +901,8 @@ export default function AdminDashboard() {
                   <BarChart height={130} groups={[
                     { label: 'MOU', values: [{ value: mouCount, color: INDIGO }] },
                     { label: 'PKS', values: [{ value: pksCount, color: GOLD_ACCENT }] },
-                    { label: 'Sistem', values: [{ value: stats.totalDok, color: '#5B8BB8' }] },
-                    { label: 'Arsip', values: [{ value: stats.arsipTotal || 0, color: '#A8C8EA' }] },
+                    { label: 'Sistem', values: [{ value: st.totalDok, color: '#5B8BB8' }] },
+                    { label: 'Arsip', values: [{ value: st.arsipTotal || 0, color: '#A8C8EA' }] },
                   ]} />
                 </div>
               </div>
@@ -861,7 +920,7 @@ export default function AdminDashboard() {
                 {
                   head: <><FiTrendingUp size={13} strokeWidth={1.8} /> Status Keseluruhan</>,
                   items: [
-                    { lbl: <><FiCheckCircle size={11} strokeWidth={1.9} style={{ color: INDIGO }} /> Aktif</>, val: `${stats.dokAktif} dari ${totalDocs} (${aktifPercent}%)`, pct: aktifPercent, grad: `linear-gradient(90deg,${INDIGO_LIGHT},${INDIGO})` },
+                    { lbl: <><FiCheckCircle size={11} strokeWidth={1.9} style={{ color: INDIGO }} /> Aktif</>, val: `${st.dokAktif} dari ${totalDocs} (${aktifPercent}%)`, pct: aktifPercent, grad: `linear-gradient(90deg,${INDIGO_LIGHT},${INDIGO})` },
                     { lbl: <><FiAlertCircle size={11} strokeWidth={1.9} style={{ color: RED }} /> Butuh Tindakan</>, val: `${needAction} dok (${needActionPercent}%)`, pct: needActionPercent, grad: 'linear-gradient(90deg,#c0524a,#8c2f28)' },
                   ],
                 },
@@ -984,6 +1043,8 @@ export default function AdminDashboard() {
                 )}
               </div>
             </div>
+            </>
+            )}
           </>
         ) : null}
 
