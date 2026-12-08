@@ -39,6 +39,15 @@ interface Dokumen {
 }
 
 interface Kandidat { fileId: string; namaFile: string; fileUrl: string; tglSubmit: string; namaInstansi: string; sumber: string; }
+type DokumenRespons = { message?: string; dokumen: Dokumen };
+
+// Optimasi Performance Efficiency (uji ulang GTmetrix): pratinjau Google Docs
+// (sekitar 6 MB) tidak lagi dimuat otomatis saat halaman dibuka. Yang tampil
+// lebih dulu gambar halaman pertama dokumen (thumbnail Google Drive); pratinjau
+// lengkap dimuat setelah tombol "Buka Pratinjau Lengkap" diklik. Jika uji
+// GTmetrix menunjukkan gambar ini menjadi elemen LCP yang lambat, ubah ke
+// false: kotak teks + tombol yang tampil.
+const PRATINJAU_GAMBAR = true;
 
 const STATUS_LIST = [
   'Draft','Dalam Proses','Selesai','Kegiatan Berlangsung',
@@ -138,7 +147,8 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
   const [error, setError]         = useState('');
   const [msg, setMsg]             = useState('');
   const [editStatus, setEditStatus] = useState('');
-  const [showIframe, setShowIframe] = useState(true);
+  const [showIframe, setShowIframe] = useState(false);
+  const [thumbGagal, setThumbGagal] = useState(false);
   const [tglMulai, setTglMulai]   = useState('');
   const [tglSelesai, setTglSelesai] = useState('');
   const [genPdf, setGenPdf]       = useState(false);
@@ -190,9 +200,10 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
   const [docUploadedId, setDocUploadedId] = useState('');
   const [terapkanLoading, setTerapkanLoading] = useState(false);
 
-  const loadDok = () => {
-    fetch(`/api/dokumen/${id}`)
-      .then(r => r.json())
+  // sudahDiminta: permintaan /api/dokumen/[id] yang sudah dikirim lebih awal
+  // (lihat useEffect di bawah). Tanpa argumen, data diminta ulang (refresh).
+  const loadDok = (sudahDiminta?: Promise<DokumenRespons>) => {
+    (sudahDiminta ?? fetch(`/api/dokumen/${id}`).then(r => r.json() as Promise<DokumenRespons>))
       .then(d => {
         if (d.message) { setError(d.message); setLoading(false); return; }
         setDok(d.dokumen);
@@ -208,6 +219,12 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
   };
 
   useEffect(() => {
+    // Optimasi: data dokumen diminta BERSAMAAN dengan pengecekan login (paralel),
+    // tidak menunggu /api/auth/me selesai dulu. Hasilnya tetap baru ditampilkan
+    // SETELAH peran admin terkonfirmasi, dan API dokumen tetap memeriksa sesi di
+    // sisi server, jadi aturan akses tidak berubah.
+    const pDok = fetch(`/api/dokumen/${id}`).then(r => r.json() as Promise<DokumenRespons>);
+    pDok.catch(() => {}); // cegah peringatan jika halaman dialihkan sebelum dipakai
     fetch('/api/auth/me')
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then(u => {
@@ -216,7 +233,7 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
         setNamaAdmin(u.nama || u.email || 'Admin Pokja');
         setIdAdmin(u.id || u.email || '');
         setLevel(u.level === 'utama' ? 'utama' : 'bnnp_bnnk');
-        loadDok();
+        loadDok(pDok);
 
         // Daftar dokumen lain buat sidebar switcher — dokumen sistem
         // (otomatis cuma yang sudah pernah di-ACC & digenerate dari pengajuan,
@@ -631,6 +648,7 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
       const d = await res.json();
       if (!res.ok) { setError(d.message); return; }
       setDok(prev => prev ? { ...prev, docsId: d.docsId, docsUrl: d.docsUrl, embedUrl: `https://docs.google.com/document/d/${d.docsId}/preview`, sumberTemplateAktif: keResmi ? 'resmi' : 'mitra' } : prev);
+      setThumbGagal(false);
       setMsg(d.message || 'Template berhasil diganti.');
     } catch { setError('Gagal mengganti template.'); }
     finally { setApplyingTemplate(null); }
@@ -775,7 +793,26 @@ export default function AdminDokumenDetailPage({ params }: { params: Promise<{ i
               </div>
               {showIframe && dok.embedUrl ? (
                 <iframe src={dok.embedUrl} style={{ width:'100%', height:520, border:'1px solid rgba(29,78,216,0.08)', borderRadius:16 }} title={dok.judul} />
-              ) : !showIframe ? null : (
+              ) : !showIframe && dok.embedUrl ? (
+                <div style={{ ...emptyBox, display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
+                  {PRATINJAU_GAMBAR && dok.docsId && !thumbGagal ? (
+                    // Tanpa loading="lazy": gambar ini berada di layar pertama.
+                    // Rasio A4 disiapkan sejak awal supaya isi di bawahnya tidak bergeser.
+                    <img
+                      src={`https://drive.google.com/thumbnail?id=${dok.docsId}&sz=w600`}
+                      alt={`Halaman pertama ${dok.judul}`}
+                      decoding="async"
+                      onError={() => setThumbGagal(true)}
+                      style={{ width:'100%', maxWidth:420, height:'auto', aspectRatio:'210 / 297', objectFit:'contain', borderRadius:12, border:'1px solid rgba(29,78,216,0.08)', background:'#fff' }}
+                    />
+                  ) : (
+                    <div>Pratinjau dokumen belum dimuat agar halaman lebih cepat terbuka.</div>
+                  )}
+                  <button onClick={() => setShowIframe(true)} style={btnSm} className="btn-hover">
+                    <FiEye size={12} style={{ marginRight:5, verticalAlign:'middle' }} />Buka Pratinjau Lengkap
+                  </button>
+                </div>
+              ) : (
                 <div style={emptyBox}>Preview tidak tersedia.</div>
               )}
             </div>
@@ -1406,9 +1443,12 @@ function GlobalStyle() {
   return (
     <style>{`
       @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-      @keyframes fadeUp { from { opacity:0; transform: translateY(14px); filter: blur(3px);} to { opacity:1; transform: translateY(0); filter: blur(0);} }
+      /* Animasi masuk hanya bergeser (tanpa memudar/blur), sama seperti halaman
+         lain: konten langsung terlihat sehingga Speed Index tidak tertunda. */
+      @keyframes fadeUp { from { transform: translateY(6px); } to { transform: none; } }
       @keyframes spin { to { transform: rotate(360deg); } }
-      .fld { animation: fadeUp 0.6s cubic-bezier(0.32,0.72,0,1) both; }
+      .fld { animation: fadeUp 0.35s cubic-bezier(0.32,0.72,0,1) both; }
+      @media (prefers-reduced-motion: reduce) { .fld { animation: none !important; } }
       .spin { animation: spin 1s linear infinite; }
       .btn-hover { transition: all 0.35s cubic-bezier(0.32,0.72,0,1); }
       .btn-hover:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
