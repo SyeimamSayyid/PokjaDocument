@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import LoaderPage from '@/components/LoaderPage';
 import EditPencilIndicator from '@/components/EditPencilIndicator';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
 import {
@@ -76,6 +75,11 @@ async function ambilSesiMitra(): Promise<{ user: MitraUser; segar?: DokumenSegar
       tglBerlaku: k.tglBerlaku || '', tglBerakhir: k.tglBerakhir || '', kodeExpire: '',
     } };
   } catch { return null; }
+}
+
+// Kotak abu-abu pengganti teks selama data dimuat (kerangka halaman).
+function Bar({ w }: { w: number | string }) {
+  return <span aria-hidden="true" style={{ display: 'inline-block', width: w, maxWidth: '100%', height: '1em', borderRadius: 6, background: 'rgba(29,78,216,0.07)', verticalAlign: 'middle' }} />;
 }
 
 export default function DashboardMitraPage() {
@@ -259,7 +263,66 @@ export default function DashboardMitraPage() {
     localStorage.removeItem('paktasign_mitra'); window.location.href = '/login-mitra';
   };
 
-  if (loading || !user) return <LoaderPage text="Memuat Dokumen Kerja Sama..." />;
+  // Optimasi Performance Efficiency (uji ulang GTmetrix): selama data sesi dan
+  // dokumen dimuat, kerangka dashboard (sidebar, navigasi, kartu kosong) sudah
+  // tampil, bukan layar loader penuh. Tidak ada data yang ditampilkan sebelum
+  // sesi mitra terkonfirmasi.
+  if (loading || !user) return (
+    // key: kerangka dipasang sebagai elemen tersendiri supaya tidak "dipakai
+    // ulang" React untuk tampilan berikutnya (mencegah pergeseran tata letak).
+    <div key="kerangka" style={{ minHeight: '100dvh', fontFamily: FONT, background: 'radial-gradient(1000px 480px at 85% -10%, #dbeafe 0%, rgba(219,234,254,0) 55%), linear-gradient(180deg,#f7f9fc,#eef2f8)' }}>
+      <GlobalStyle />
+      <Sidebar
+        items={[
+          { href: '/dashboard/mitra', icon: <FiGrid size={17} />, label: 'Dashboard' },
+          { href: '/dashboard/mitra', icon: <FiFileText size={17} />, label: 'Dokumen' },
+          { href: '/dashboard/mitra/notifikasi', icon: <FiBell size={17} />, label: 'Notifikasi' },
+          { href: '/dashboard/mitra/riwayat', icon: <FiClock size={17} />, label: 'Riwayat' },
+          { href: '/dashboard/mitra/saran', icon: <FiMessageSquare size={17} />, label: 'Kotak Saran' },
+        ]}
+        activeHref="/dashboard/mitra"
+        brandLabel="E-POKJA HUKER"
+        brandSub="Akses Mitra"
+        userName=""
+        userTag=""
+        accent={GOLD}
+        onLogout={logout}
+      />
+      <div className="main-content-wrap" style={{ maxWidth: 880, margin: '0 auto', padding: '1.3rem 1.25rem 0' }}>
+        <nav style={{ ...navPill, justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <a href="https://drive.google.com/uc?export=download&id=1GpIgfRfgeZ36Vw4739MCCj7Kf_EXpL-L" target="_blank" rel="noopener noreferrer" style={{
+              display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 100,
+              background: 'rgba(29,78,216,0.06)', border: '1px solid rgba(29,78,216,0.12)', color: '#1D4ED8',
+              fontSize: 11.5, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap',
+            }} className="btn-hover">
+              <FiDownload size={13} /> Unduh Panduan
+            </a>
+            <button style={navIcon} title="Notifikasi" disabled><FiBell size={15} strokeWidth={1.8} /></button>
+            <div style={avatarCircle} />
+          </div>
+        </nav>
+      </div>
+      <div className="main-content-wrap" aria-busy="true" style={{ maxWidth: 880, margin: '0 auto', padding: '1.5rem 1.25rem 3rem' }}>
+        <div style={{ ...shellStyle, marginBottom: 16 }}>
+          <div style={coreStyle}>
+            <div style={{ fontSize: 10.5, marginBottom: 10 }}><Bar w={160} /></div>
+            <div style={{ fontSize: 20 }}><Bar w={260} /></div>
+            <div style={{ fontSize: 12.5, marginTop: 10 }}><Bar w={220} /></div>
+          </div>
+        </div>
+        <div style={{ ...shellStyle, marginBottom: 16 }}>
+          <div style={coreStyle}>
+            <div style={cardTitle}><FiCalendar size={13} style={{ marginRight: 6, verticalAlign: 'middle', color: GOLD }} />Masa Berlaku</div>
+            <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 12, padding: '13px 16px', fontSize: 14 }}><Bar w={120} /></div>
+          </div>
+        </div>
+        <div style={{ ...shellStyle, marginBottom: 16 }}>
+          <div style={{ ...coreStyle, minHeight: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#94a3b8' }}>Memuat Dokumen Kerja Sama…</div>
+        </div>
+      </div>
+    </div>
+  );
 
   const statusColor: Record<string, { bg: string; color: string; icon: React.ReactNode }> = {
     'draft':        { bg: '#f1f3f2', color: '#5b6b66', icon: <FiFileText size={12} /> },
